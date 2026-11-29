@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import java.time.LocalDateTime;
 
 @Entity
@@ -34,4 +35,8 @@ public class MailingRecipient {
 
     @Column(name = "sent_at")
     private LocalDateTime sentAt;
+
+    @Column(name = "retry_count", nullable = false)
+    @ColumnDefault("0")
+    private int retryCount;
 }
