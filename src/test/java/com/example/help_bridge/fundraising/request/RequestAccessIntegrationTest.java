@@ -100,7 +100,7 @@ class RequestAccessIntegrationTest {
                 .param("assistanceType", "MEDICAL").param("amount", "1250.50")
                 .param("deadline", LocalDate.now().plusDays(30).toString())
                 .param("situationDescription", "Updated situation").param("needDescription", "Updated need")
-                .param("institutionName", "New clinic").param("applicationNumber", "DOC-2");
+                .param("institutionName", "New clinic").param("institutionContact", "contact@test.org").param("applicationNumber", "DOC-2");
     }
 
     private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder documentPost(String suffix) {
@@ -155,13 +155,13 @@ class RequestAccessIntegrationTest {
                         .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .param("assistanceType", "MEDICAL").param("amount", amount)
                         .param("deadline", LocalDate.now().plusDays(10).toString()).param("situationDescription", "Situation")
-                        .param("needDescription", "Need").param("institutionName", "Clinic").param("applicationNumber", "DOC")
+                        .param("needDescription", "Need").param("institutionName", "Clinic").param("institutionContact", "contact@test.org").param("applicationNumber", "DOC")
                         .param("dataProcessingConsent", "true"))
                 .andExpect(status().isOk()).andExpect(view().name("requests/create-form"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Сума може містити")));
         String body = "{\"assistanceType\":\"MEDICAL\",\"amount\":" + amount
                 + ",\"deadline\":\"" + LocalDate.now().plusDays(10)
-                + "\",\"situationDescription\":\"Situation\",\"needDescription\":\"Need\",\"institutionName\":\"Clinic\",\"applicationNumber\":\"DOC\"}";
+                + "\",\"situationDescription\":\"Situation\",\"needDescription\":\"Need\",\"institutionName\":\"Clinic\", \"institutionContact\":\"contact@test.org\",\"applicationNumber\":\"DOC\"}";
         mvc.perform(put("/api/v1/requests/" + own.getId()).with(user("APPLICANT:" + owner.getEmail()).roles("APPLICANT"))
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());

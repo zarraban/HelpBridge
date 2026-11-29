@@ -45,6 +45,22 @@ public class FundraiserAccessPolicy {
         if (!viewer.ownsUser(request.getRequester().getId())) throw denied();
     }
 
+    /**
+     * Keeping the donor list of a fundraiser and mailing it: a volunteer who works (or worked) on this fundraiser,
+     * the approved fund that owns it, or an administrator.
+     */
+    public void requireDonorWork(Fundraiser fundraiser) {
+        if (volunteers.isVolunteer()) {
+            Long volunteerId = volunteers.currentVolunteerId();
+            boolean works = assignments.findByFundraiserId(fundraiser.getId()).stream()
+                    .anyMatch(a -> volunteerId.equals(a.getVolunteerId())
+                            && (a.getStatus() == AssignmentStatus.ACTIVE || a.getStatus() == AssignmentStatus.COMPLETED));
+            if (!works) throw denied();
+            return;
+        }
+        requireAccess(fundraiser);
+    }
+
     /** Giving a fundraiser to a volunteer is the job of the approved fund that booked the request, not of an administrator. */
     public void requireAssign(Fundraiser fundraiser) {
         var viewer = currentViewer();

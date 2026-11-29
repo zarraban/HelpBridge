@@ -56,10 +56,24 @@
         </div>
 
         <div class="field">
+            <label for="institutionContact">Контакт установи: офіційний email або телефон <span class="required-mark" aria-hidden="true">*</span></label>
+            <input id="institutionContact" aria-describedby="institutionContact-hint institutionContact-error" maxlength="150" type="text" th:field="*{institutionContact}" aria-required="true" th:errorclass="field-invalid" th:attr="aria-invalid=${#fields.hasErrors('institutionContact')}">
+            <span id="institutionContact-hint" class="field-hint">Наприклад, info@clinic.org або +380441234567. За цим контактом адміністратор перевірить заявку.</span>
+            <span id="institutionContact-error" class="field-error" th:if="${#fields.hasErrors('institutionContact')}" th:errors="*{institutionContact}"></span>
+        </div>
+
+        <div class="field">
             <label for="applicationNumber">Номер заяви/звернення/документа <span class="required-mark" aria-hidden="true">*</span></label>
             <input id="applicationNumber" aria-describedby="applicationNumber-hint applicationNumber-error" maxlength="100" type="text" th:field="*{applicationNumber}" aria-required="true" th:errorclass="field-invalid" th:attr="aria-invalid=${#fields.hasErrors('applicationNumber')}">
             <span id="applicationNumber-hint" class="field-hint">Номер підтвердного документа, до 100 символів.</span>
             <span id="applicationNumber-error" class="field-error" th:if="${#fields.hasErrors('applicationNumber')}" th:errors="*{applicationNumber}"></span>
+        </div>
+
+        <div class="field">
+            <label for="additionalInfo">Додаткова інформація для перевірки</label>
+            <textarea id="additionalInfo" aria-describedby="additionalInfo-hint additionalInfo-error" maxlength="1000" rows="3" th:field="*{additionalInfo}" th:errorclass="field-invalid" th:attr="aria-invalid=${#fields.hasErrors('additionalInfo')}"></textarea>
+            <span id="additionalInfo-hint" class="field-hint">Необов'язково: дата події, номер звернення до органу влади чи інший ідентифікатор, до 1000 символів.</span>
+            <span id="additionalInfo-error" class="field-error" th:if="${#fields.hasErrors('additionalInfo')}" th:errors="*{additionalInfo}"></span>
         </div>
 
 </th:block>

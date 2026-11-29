@@ -26,7 +26,9 @@ final class RequestMapper {
                 request.getCreatedAt(),
                 request.getDocuments().stream()
                         .map(RequestMapper::toDocumentResponse)
-                        .toList()
+                        .toList(),
+                request.getInstitutionContact(),
+                request.getAdditionalInfo()
         );
     }
 

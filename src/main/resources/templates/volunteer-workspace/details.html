@@ -24,8 +24,26 @@
                 <div><dt>Потрібна сума</dt><dd><span th:text="${#numbers.formatDecimal(request.amount, 1, 'WHITESPACE', 2, 'COMMA')}"></span> грн</dd></div>
                 <div><dt>Крайній термін</dt><dd th:text="${#temporals.format(request.deadline, 'dd.MM.yyyy')}"></dd></div>
                 <div><dt>Установа</dt><dd th:text="${request.institutionName}"></dd></div>
+                <div th:if="${!#strings.isEmpty(request.institutionContact)}"><dt>Контакт установи</dt><dd th:text="${request.institutionContact}"></dd></div>
+                <div th:if="${!#strings.isEmpty(request.applicantName)}"><dt>Заявник</dt><dd th:text="${request.applicantName}"></dd></div>
+                <div th:if="${!#strings.isEmpty(request.applicantPhone)}"><dt>Телефон заявника</dt><dd><a th:href="'tel:' + ${request.applicantPhone}" th:text="${request.applicantPhone}"></a></dd></div>
+                <div th:if="${!#strings.isEmpty(request.applicantEmail)}"><dt>Email заявника</dt><dd><a th:href="'mailto:' + ${request.applicantEmail}" th:text="${request.applicantEmail}"></a></dd></div>
+                <div th:if="${!#strings.isEmpty(request.additionalInfo)}"><dt>Додаткова інформація</dt><dd class="details-text" th:text="${request.additionalInfo}"></dd></div>
             </dl>
+            <h3>Опис ситуації</h3><p class="details-text" th:text="${request.situationDescription}"></p>
             <h3>Яка допомога потрібна</h3><p class="details-text" th:text="${request.needDescription}"></p>
+            <dl class="details-grid" th:if="${!#strings.isEmpty(request.applicationNumber)}">
+                <div><dt>Номер заяви / звернення / документа</dt><dd th:text="${request.applicationNumber}"></dd></div>
+            </dl>
+            <th:block th:if="${!#lists.isEmpty(request.documents)}">
+                <h3>Документи заявки</h3>
+                <ul>
+                    <li th:each="d : ${request.documents}">
+                        <a th:if="${d.url != null}" th:href="${d.url}" target="_blank" rel="noopener noreferrer" th:text="${d.name}"></a>
+                        <span th:if="${d.url == null}" th:text="${d.name + ' (посилання недоступне)'}"></span>
+                    </li>
+                </ul>
+            </th:block>
         </th:block>
         <p class="muted" th:if="${request == null}">Інформація про пов’язану заявку зараз недоступна.</p>
     </section>
@@ -36,6 +54,10 @@
     <section id="evidences" class="card details-section" aria-labelledby="evidences-heading">
         <h2 id="evidences-heading">Докази надання допомоги</h2>
         <p th:if="${canAddEvidence}"><a class="btn" th:href="@{/my/fundraisers/{id}/evidences/new(id=${fundraiser.fundraiserId})}">Додати доказ</a></p>
+        <p th:if="${canManageDonors}">
+            <a class="btn btn-secondary" th:href="@{/my/fundraisers/{id}/donors(id=${fundraiser.fundraiserId})}">Донори збору</a>
+            <a class="btn btn-secondary" th:href="@{/my/fundraisers/{id}/mail(id=${fundraiser.fundraiserId})}">Розсилка донорам</a>
+        </p>
         <p class="muted" th:if="${#lists.isEmpty(evidences)}">До цього збору ще не додано доказів.</p>
         <th:block th:unless="${#lists.isEmpty(evidences)}">
             <p class="field-hint">Вкладення відкриваються в новій вкладці.</p>
@@ -45,6 +67,11 @@
                     <div><dt>Номер чека</dt><dd th:text="${!#strings.isEmpty(e.receiptNumber) ? e.receiptNumber : 'Не вказано'}"></dd></div>
                     <div><dt>Дата додавання</dt><dd th:text="${e.createdAt != null ? #temporals.format(e.createdAt, 'dd.MM.yyyy HH:mm') : 'Не вказано'}"></dd></div>
                 </dl>
+                <th:block th:if="${!#strings.isEmpty(e.reportTitle)}">
+                    <h4 th:text="${'Звіт: ' + e.reportTitle}"></h4>
+                    <p class="details-text" th:if="${!#strings.isEmpty(e.reportDescription)}" th:text="${e.reportDescription}"></p>
+                    <a th:if="${e.reportUrl != null}" th:href="${e.reportUrl}" target="_blank" rel="noopener noreferrer">Відкрити звіт<span class="visually-hidden"> у новій вкладці</span></a>
+                </th:block>
                 <h4>Відгук отримувача</h4>
                 <p class="details-text" th:text="${!#strings.isEmpty(e.feedback) ? e.feedback : 'Відгук не додано.'}"></p>
                 <a th:if="${e.url != null}" th:href="${e.url}" target="_blank" rel="noopener noreferrer" th:aria-label="${'Відкрити вкладення доказу №' + e.id + ' у новій вкладці'}">Відкрити вкладення<span class="visually-hidden"> у новій вкладці</span></a>

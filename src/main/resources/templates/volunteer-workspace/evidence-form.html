@@ -10,7 +10,7 @@
         <p class="alert alert-warning" role="alert" th:unless="${canAddEvidence}">Додавання недоступне: збір закрито або у вас більше немає активного призначення. Введені дані залишилися у формі.</p>
         <p class="alert alert-error" role="alert" th:if="${#fields.hasErrors('*')}">Доказ не збережено. Перевірте помилки нижче; введені дані залишилися у формі.</p>
         <p class="alert alert-error" role="alert" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
-        <p class="field-hint">Заповніть хоча б одне поле. Можна поєднати квитанцію, фото та відгук.</p>
+        <p class="field-hint">Заповніть хоча б одне поле. Можна поєднати квитанцію, фото, звіт і відгук.</p>
         <div class="field">
             <label for="receiptNumber">Номер квитанції</label>
             <input id="receiptNumber" type="text" th:field="*{receiptNumber}" minlength="5" maxlength="50" th:errorclass="field-invalid" aria-describedby="receiptNumber-hint receiptNumber-error" th:attr="aria-invalid=${#fields.hasErrors('receiptNumber')}">
@@ -23,6 +23,26 @@
             <span id="attachmentUrl-hint" class="field-hint">Повне HTTP/HTTPS-посилання на доступне фото із закінченням .jpg, .jpeg або .png. До 500 символів. Наприклад: https://example.com/proof.jpg.</span>
             <span id="attachmentUrl-error" class="field-error" th:if="${#fields.hasErrors('attachmentUrl')}" th:errors="*{attachmentUrl}"></span>
         </div>
+        <fieldset class="field">
+            <legend>Звіт про збір</legend>
+            <p class="field-hint">Назвіть звіт, поясніть, за який період чи дату він і що в ньому, та додайте посилання на сам звіт (наприклад, Google Drive).</p>
+            <div class="field">
+                <label for="reportTitle">Назва звіту</label>
+                <input id="reportTitle" type="text" th:field="*{reportTitle}" maxlength="200" th:errorclass="field-invalid" aria-describedby="reportTitle-error" th:attr="aria-invalid=${#fields.hasErrors('reportTitle')}">
+                <span id="reportTitle-error" class="field-error" th:if="${#fields.hasErrors('reportTitle')}" th:errors="*{reportTitle}"></span>
+            </div>
+            <div class="field">
+                <label for="reportDescription">Що це за звіт і за яке число</label>
+                <textarea id="reportDescription" th:field="*{reportDescription}" rows="4" maxlength="1000" th:errorclass="field-invalid" aria-describedby="reportDescription-hint reportDescription-error" th:attr="aria-invalid=${#fields.hasErrors('reportDescription')}"></textarea>
+                <span id="reportDescription-hint" class="field-hint">Наприклад: витрати на лікування за 1–15 жовтня, придбано ліки та оплачено операцію. До 1000 символів.</span>
+                <span id="reportDescription-error" class="field-error" th:if="${#fields.hasErrors('reportDescription')}" th:errors="*{reportDescription}"></span>
+            </div>
+            <div class="field">
+                <label for="reportUrl">Посилання на звіт</label>
+                <input id="reportUrl" type="url" th:field="*{reportUrl}" maxlength="500" th:errorclass="field-invalid" aria-describedby="reportUrl-error" th:attr="aria-invalid=${#fields.hasErrors('reportUrl')}">
+                <span id="reportUrl-error" class="field-error" th:if="${#fields.hasErrors('reportUrl')}" th:errors="*{reportUrl}"></span>
+            </div>
+        </fieldset>
         <div class="field">
             <label for="recipientFeedback">Відгук отримувача</label>
             <textarea id="recipientFeedback" th:field="*{recipientFeedback}" rows="6" maxlength="1000" th:errorclass="field-invalid" aria-describedby="recipientFeedback-hint recipientFeedback-error" th:attr="aria-invalid=${#fields.hasErrors('recipientFeedback')}"></textarea>

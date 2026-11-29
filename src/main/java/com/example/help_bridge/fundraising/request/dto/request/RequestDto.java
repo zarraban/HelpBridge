@@ -56,8 +56,25 @@ public final class RequestDto {
             @Schema(description = "Згода на обробку персональних даних (має бути true)", example = "true")
             @NotNull(message = "Data processing consent is mandatory")
             @AssertTrue(message = "Consent to data processing must be given")
-            Boolean dataProcessingConsent
-    ) {}
+            Boolean dataProcessingConsent,
+
+            @Schema(description = "Офіційний email або телефон установи, що може підтвердити обставини", example = "info@clinic.org")
+            @NotBlank(message = "Institution contact is mandatory")
+            @Size(max = 150, message = "Institution contact is too long")
+            @Pattern(regexp = "^(\\+?[0-9][0-9 ()\\-]{5,18}[0-9]|[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,})$", message = "Institution contact must be an e-mail address or a phone number")
+            String institutionContact,
+
+            @Schema(description = "Додаткова інформація для перевірки (необов'язково): дата події, номер звернення тощо")
+            @Size(max = 1000, message = "Additional information is too long")
+            String additionalInfo
+    ) {
+        public CreateRequestRequest(Long userId, String assistanceType, BigDecimal amount, LocalDate deadline,
+                                    String situationDescription, String needDescription, String institutionName,
+                                    String applicationNumber, Boolean dataProcessingConsent) {
+            this(userId, assistanceType, amount, deadline, situationDescription, needDescription,
+                    institutionName, applicationNumber, dataProcessingConsent, null, null);
+        }
+    }
 
     @Schema(description = "Дані для оновлення запиту")
     public record UpdateRequestRequest(
@@ -92,8 +109,24 @@ public final class RequestDto {
 
             @Schema(example = "APP-2026-0001")
             @NotBlank(message = "Application number is mandatory")
-            String applicationNumber
-    ) {}
+            String applicationNumber,
+
+            @Schema(example = "info@clinic.org")
+            @NotBlank(message = "Institution contact is mandatory")
+            @Size(max = 150, message = "Institution contact is too long")
+            @Pattern(regexp = "^(\\+?[0-9][0-9 ()\\-]{5,18}[0-9]|[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,})$", message = "Institution contact must be an e-mail address or a phone number")
+            String institutionContact,
+
+            @Size(max = 1000, message = "Additional information is too long")
+            String additionalInfo
+    ) {
+        public UpdateRequestRequest(String assistanceType, BigDecimal amount, LocalDate deadline,
+                                    String situationDescription, String needDescription, String institutionName,
+                                    String applicationNumber) {
+            this(assistanceType, amount, deadline, situationDescription, needDescription,
+                    institutionName, applicationNumber, null, null);
+        }
+    }
 
     @Schema(description = "Інформація про запит на допомогу")
     public record RequestResponse(
@@ -110,6 +143,16 @@ public final class RequestDto {
             @Schema(description = "Поточний статус запиту") RequestStatus status,
             @Schema(description = "Прапорець «гарячого» запиту (true, якщо термін минув)", example = "false") boolean hot,
             @Schema(example = "2026-10-07T23:30:00") LocalDateTime createdAt,
-            List<DocumentResponse> documents
-    ) {}
+            List<DocumentResponse> documents,
+            @Schema(description = "Email або телефон установи") String institutionContact,
+            @Schema(description = "Додаткова інформація для перевірки") String additionalInfo
+    ) {
+        public RequestResponse(Long id, Long requesterId, Long fundId, String assistanceType, BigDecimal amount,
+                               LocalDate deadline, String situationDescription, String needDescription,
+                               String institutionName, String applicationNumber, RequestStatus status, boolean hot,
+                               LocalDateTime createdAt, List<DocumentResponse> documents) {
+            this(id, requesterId, fundId, assistanceType, amount, deadline, situationDescription, needDescription,
+                    institutionName, applicationNumber, status, hot, createdAt, documents, null, null);
+        }
+    }
 }

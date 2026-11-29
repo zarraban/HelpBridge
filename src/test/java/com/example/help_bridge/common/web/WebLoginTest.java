@@ -61,7 +61,7 @@ class WebLoginTest {
                         .param("assistanceType", "MEDICAL").param("amount", "100")
                         .param("deadline", java.time.LocalDate.now().plusDays(10).toString())
                         .param("situationDescription", "Submitted situation").param("needDescription", "Submitted need")
-                        .param("institutionName", "Submitted clinic").param("applicationNumber", "DOC"))
+                        .param("institutionName", "Submitted clinic").param("institutionContact", "contact@test.org").param("applicationNumber", "DOC"))
                 .andExpect(status().isConflict()).andExpect(view().name("requests/edit-form"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("value=\"Submitted clinic\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(">Зберегти зміни</button>"))));

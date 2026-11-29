@@ -32,6 +32,9 @@ public class VolunteerWorkspaceWebController {
         model.addAttribute("assignments", details.assignments());
         model.addAttribute("canAddEvidence", details.fundraiser().status() != FundraiserStatus.CLOSED
                 && details.assignments().stream().anyMatch(a -> a.status() == AssignmentStatus.ACTIVE));
+        model.addAttribute("canManageDonors", details.fundraiser().status() != FundraiserStatus.CANCELLED
+                && details.assignments().stream().anyMatch(a -> a.status() == AssignmentStatus.ACTIVE
+                || a.status() == AssignmentStatus.COMPLETED));
         model.addAttribute("evidences", details.fundraiser().evidences().stream().map(EvidenceLink::from).toList());
         return "volunteer-workspace/details";
     }

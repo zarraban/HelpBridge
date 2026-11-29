@@ -112,7 +112,7 @@ public class FundraiserServiceImpl implements FundraiserService {
     public SendMailingResponse sendMailToDonors(SendMailingRequest request) {
         var fundraiser = fundraiserRepository.findById(request.fundraiserId())
                 .orElseThrow(() -> new FundraiserNotFoundException("Fundraiser not found"));
-        access.requireAccess(fundraiser);
+        access.requireDonorWork(fundraiser);
         eventPublisher.publishEvent(new MassMailingRequestedEvent(
                 request.fundraiserId(),
                 request.subjectOfMail(),
@@ -141,7 +141,10 @@ public class FundraiserServiceImpl implements FundraiserService {
                                 e.getReceiptNumber(),
                                 e.getRecipientFeedback(),
                                 e.getAttachmentUrl(),
-                                e.getCreatedAt()
+                                e.getCreatedAt(),
+                                e.getReportTitle(),
+                                e.getReportDescription(),
+                                e.getReportUrl()
                         ))
                         .collect(Collectors.toList());
 

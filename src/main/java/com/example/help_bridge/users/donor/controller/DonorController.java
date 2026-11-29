@@ -15,7 +15,6 @@ import java.util.List;
 
 // TODO When using Thymeleaf will be converted to @Controller
 @RestController
-@PreAuthorize("hasRole('SYSTEM_ADMIN')")
 @RequestMapping("/api/donors")
 @Validated
 public class DonorController {
@@ -26,6 +25,7 @@ public class DonorController {
         this.donorService = donorService;
     }
 
+    @PreAuthorize("hasRole('SYSTEM_ADMIN') or @donorAccess.canWork(#request.fundraiserId())")
     @PostMapping
     public ResponseEntity<DonorResponse> addNewDonor(
             @RequestBody @Valid DonorRequest request
@@ -33,6 +33,7 @@ public class DonorController {
         return ResponseEntity.status(HttpStatus.CREATED).body(donorService.addNewDonor(request));
     }
 
+    @PreAuthorize("hasRole('SYSTEM_ADMIN') or @donorAccess.canWorkWithDonor(#donorId)")
     @GetMapping("/{id}")
     public ResponseEntity<DonorResponse> getDonorById(
             @PathVariable("id") Long donorId
@@ -40,6 +41,7 @@ public class DonorController {
         return ResponseEntity.ok(donorService.getDonorById(donorId));
     }
 
+    @PreAuthorize("hasRole('SYSTEM_ADMIN')")
     @GetMapping
     public ResponseEntity<List<DonorResponse>> getAllDonors(
             @RequestParam(value = "sort", defaultValue = "asc") String sort,
@@ -49,6 +51,7 @@ public class DonorController {
         return ResponseEntity.ok(donorService.getAllDonors(sort, page, size));
     }
 
+    @PreAuthorize("hasRole('SYSTEM_ADMIN') or (@donorAccess.canWorkWithDonor(#donorId) and @donorAccess.canWork(#request.fundraiserId()))")
     @PatchMapping("/{id}")
     public ResponseEntity<DonorResponse> updateDonorFields(
             @PathVariable("id") Long donorId,
@@ -57,6 +60,7 @@ public class DonorController {
         return ResponseEntity.ok(donorService.updateDonorFields(donorId, request));
     }
 
+    @PreAuthorize("hasRole('SYSTEM_ADMIN') or @donorAccess.canWorkWithDonor(#donorId)")
     @DeleteMapping("/{id}")
     public ResponseEntity<DonorResponse> deleteDonorById(
             @PathVariable("id") Long donorId

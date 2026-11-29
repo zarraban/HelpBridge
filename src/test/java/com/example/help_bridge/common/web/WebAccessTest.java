@@ -129,7 +129,7 @@ class WebAccessTest {
                         .param("assistanceType", "MEDICAL").param("amount", "100")
                         .param("deadline", java.time.LocalDate.now().plusDays(10).toString())
                         .param("situationDescription", "Потрібна допомога").param("needDescription", "Лікування")
-                        .param("institutionName", "Лікарня").param("applicationNumber", "DOC-1")
+                        .param("institutionName", "Лікарня").param("institutionContact", "contact@test.org").param("applicationNumber", "DOC-1")
                         .param("dataProcessingConsent", "true"))
                 .andExpect(redirectedUrl("/requests/42"));
         org.mockito.Mockito.verify(requestService).createRequest(org.mockito.ArgumentMatchers.argThat(dto -> dto.userId().equals(7L)));

@@ -87,6 +87,11 @@
                     <div><dt>Номер чека</dt><dd th:text="${!#strings.isEmpty(e.receiptNumber) ? e.receiptNumber : 'Не вказано'}"></dd></div>
                     <div><dt>Дата додавання</dt><dd th:text="${e.createdAt != null ? #temporals.format(e.createdAt, 'dd.MM.yyyy HH:mm') : 'Не вказано'}"></dd></div>
                 </dl>
+                <th:block th:if="${!#strings.isEmpty(e.reportTitle)}">
+                    <h4 th:text="${'Звіт: ' + e.reportTitle}"></h4>
+                    <p class="details-text" th:if="${!#strings.isEmpty(e.reportDescription)}" th:text="${e.reportDescription}"></p>
+                    <a th:if="${e.reportUrl != null}" th:href="${e.reportUrl}" target="_blank" rel="noopener noreferrer">Відкрити звіт<span class="visually-hidden"> у новій вкладці</span></a>
+                </th:block>
                 <h4>Відгук отримувача</h4>
                 <p class="details-text" th:text="${!#strings.isEmpty(e.feedback) ? e.feedback : 'Відгук не додано.'}"></p>
                 <a th:if="${e.url != null}" th:href="${e.url}" target="_blank" rel="noopener noreferrer" th:aria-label="${'Відкрити вкладення доказу №' + e.id + ' у новій вкладці'}">Відкрити вкладення<span class="visually-hidden"> у новій вкладці</span></a>

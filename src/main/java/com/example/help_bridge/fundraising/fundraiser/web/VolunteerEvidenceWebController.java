@@ -27,7 +27,7 @@ public class VolunteerEvidenceWebController {
     @GetMapping("/new")
     public String form(@PathVariable Long fundraiserId, Model model, HttpServletResponse response) {
         prepare(fundraiserId, model, response);
-        model.addAttribute("form", new EvidenceForm(null, null, null));
+        model.addAttribute("form", new EvidenceForm(null, null, null, null, null, null));
         return "volunteer-workspace/evidence-form";
     }
 
@@ -35,9 +35,15 @@ public class VolunteerEvidenceWebController {
     public String create(@PathVariable Long fundraiserId, @Valid @ModelAttribute("form") EvidenceForm form,
                          BindingResult errors, Model model, HttpServletResponse response, RedirectAttributes redirect) {
         if (!prepare(fundraiserId, model, response)) return "volunteer-workspace/evidence-form";
-        if (form.isEmpty()) errors.reject("evidence.empty", "Заповніть хоча б одне поле: номер квитанції, посилання на фото або відгук отримувача.");
+        if (form.isEmpty()) errors.reject("evidence.empty", "Заповніть хоча б одне поле: номер квитанції, фото, відгук отримувача або звіт.");
         if (form.attachmentUrl() != null && !RequestDocumentLink.isSafeWebUrl(form.attachmentUrl())) {
             errors.rejectValue("attachmentUrl", "evidence.url", "Вкажіть повне HTTP/HTTPS-посилання без логіна та пароля.");
+        }
+        if (form.reportUrl() != null && !RequestDocumentLink.isSafeWebUrl(form.reportUrl())) {
+            errors.rejectValue("reportUrl", "evidence.reportUrl", "Вкажіть повне HTTP/HTTPS-посилання на звіт без логіна та пароля.");
+        }
+        if (form.hasReportDetailsWithoutTitle()) {
+            errors.rejectValue("reportTitle", "evidence.reportTitle", "Вкажіть назву звіту: що це за звіт.");
         }
         if (errors.hasErrors()) return "volunteer-workspace/evidence-form";
         try {

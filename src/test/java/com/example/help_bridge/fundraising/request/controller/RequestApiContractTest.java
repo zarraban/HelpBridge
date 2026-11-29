@@ -49,7 +49,7 @@ class RequestApiContractTest {
                   "deadline": "%s",
                   "situationDescription": "s",
                   "needDescription": "n",
-                  "institutionName": "inst",
+                  "institutionName": "inst", "institutionContact":"contact@test.org",
                   "applicationNumber": "A-1",
                   "dataProcessingConsent": true%s
                 }
@@ -97,7 +97,7 @@ class RequestApiContractTest {
 
     @Test
     void getRequests_withBlankInstitutionName_returns400() throws Exception {
-        mockMvc.perform(get("/api/v1/requests").param("institutionName", " "))
+        mockMvc.perform(get("/api/v1/requests").param("institutionName", " ").param("institutionContact", "contact@test.org"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Constraint Violation"));
     }

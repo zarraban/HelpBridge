@@ -104,7 +104,7 @@ class RequestCrudIntegrationTest {
                                   "deadline": "%s",
                                   "situationDescription": "Ситуація",
                                   "needDescription": "Потреба",
-                                  "institutionName": "Лікарня",
+                                  "institutionName": "Лікарня", "institutionContact":"contact@test.org",
                                   "applicationNumber": "APP-1",
                                   "dataProcessingConsent": false
                                 }
@@ -402,7 +402,7 @@ class RequestCrudIntegrationTest {
                   "deadline": "%s",
                   "situationDescription": "Потрібне термінове лікування після травми",
                   "needDescription": "Оплата операції та реабілітації",
-                  "institutionName": "Київська міська лікарня №1",
+                  "institutionName": "Київська міська лікарня №1", "institutionContact":"contact@test.org",
                   "applicationNumber": "APP-2026-0001",
                   "dataProcessingConsent": true
                 }
@@ -417,7 +417,7 @@ class RequestCrudIntegrationTest {
                   "deadline": "%s",
                   "situationDescription": "Оновлений опис ситуації",
                   "needDescription": "Оновлений опис потреби",
-                  "institutionName": "Нова лікарня",
+                  "institutionName": "Нова лікарня", "institutionContact":"contact@test.org",
                   "applicationNumber": "APP-2026-0002"
                 }
                 """.formatted(type, amount, deadline);

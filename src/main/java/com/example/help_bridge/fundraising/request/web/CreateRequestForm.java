@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Digits;
 import org.springframework.format.annotation.DateTimeFormat;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -48,12 +49,20 @@ public record CreateRequestForm(
 
         @NotNull(message = "Потрібна згода на перевірку інформації")
         @AssertTrue(message = "Потрібна згода на перевірку інформації")
-        Boolean dataProcessingConsent
+        Boolean dataProcessingConsent,
+
+        @NotBlank(message = "Вкажіть email або телефон установи")
+        @Size(max = 150, message = "Контакт установи занадто довгий (максимум 150 символів)")
+        @Pattern(regexp = "^(\\+?[0-9][0-9 ()\\-]{5,18}[0-9]|[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,})$", message = "Вкажіть коректний email або телефон установи")
+        String institutionContact,
+
+        @Size(max = 1000, message = "Додаткова інформація занадто довга (максимум 1000 символів)")
+        String additionalInfo
 ) {
     private static final String OTHER_KEY = "OTHER";
 
     public static CreateRequestForm empty() {
-        return new CreateRequestForm(null, null, null, null, null, null, null, null, false);
+        return new CreateRequestForm(null, null, null, null, null, null, null, null, false, null, null);
     }
 
     public boolean requiresOtherText() {
@@ -73,7 +82,9 @@ public record CreateRequestForm(
                 need,
                 institutionName,
                 applicationNumber,
-                dataProcessingConsent
+                dataProcessingConsent,
+                institutionContact,
+                additionalInfo
         );
     }
 }

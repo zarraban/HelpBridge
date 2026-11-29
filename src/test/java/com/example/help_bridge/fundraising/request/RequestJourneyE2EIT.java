@@ -84,6 +84,7 @@ class RequestJourneyE2EIT {
             page.locator("#situationDescription").fill("Потрібне лікування після травми");
             page.locator("#needDescription").fill("Оплата лікування");
             page.locator("#institutionName").fill("Клініка");
+            page.locator("#institutionContact").fill("info@clinic.test");
             page.locator("#applicationNumber").fill("JOURNEY-1");
             page.locator("#dataProcessingConsent").check();
             button(page, "Подати заявку").click();

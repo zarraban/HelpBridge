@@ -87,19 +87,24 @@ class VolunteerWorkspaceWebTest {
                 .andExpect(content().string(containsString("&lt;script&gt;alert(1)&lt;/script&gt;")));
         verify(assignments, never()).getVolunteerAssignments(99L);
     }
-    @Test void assignedFundraiserShowsOnlyWorkSummaryAndOwnHistory() throws Exception {
+    @Test void assignedFundraiserShowsTheWholeRequestAndOwnHistory() throws Exception {
         activeVolunteer();
         when(assignments.getVolunteerAssignments(5L)).thenReturn(List.of(assignment(30L, AssignmentStatus.ACTIVE)));
         fundraiser(FundraiserStatus.IN_PROGRESS);
-        var request = new Request(new User("SECRET_NAME", "SECRET_LAST_NAME", "SECRET_EMAIL", "hash"),
+        var request = new Request(new User("Ірина", "Заявниця", "irina@applicant.test", "+380501234567", "hash"),
                 new AssistanceType("MEDICAL", "Лікування", 1), BigDecimal.TEN, LocalDate.of(2027, 1, 1),
-                "SECRET_SITUATION", "Доставити допомогу", "Клініка", "SECRET_DOC_NUMBER", true);
+                "Ситуація заявника: потрібна операція", "Доставити допомогу", "Клініка", "DOC-12345", true);
         when(requests.findById(20L)).thenReturn(java.util.Optional.of(request));
         mvc.perform(get("/my/fundraisers/10").with(user("VOLUNTEER:vera@test.org").roles("VOLUNTEER")))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("Доставити допомогу")))
                 .andExpect(content().string(containsString("Лікування")))
                 .andExpect(content().string(containsString("01.01.2027")))
-                .andExpect(content().string(not(containsString("SECRET_"))))
+                // The assigned volunteer reads the whole request and can reach the applicant.
+                .andExpect(content().string(containsString("Ірина Заявниця")))
+                .andExpect(content().string(containsString("+380501234567")))
+                .andExpect(content().string(containsString("irina@applicant.test")))
+                .andExpect(content().string(containsString("Ситуація заявника: потрібна операція")))
+                .andExpect(content().string(containsString("DOC-12345")))
                 .andExpect(content().string(not(containsString("/requests/"))))
                 .andExpect(content().string(not(containsString("Закрити збір"))))
                 .andExpect(content().string(not(containsString("Призначити волонтера"))));
