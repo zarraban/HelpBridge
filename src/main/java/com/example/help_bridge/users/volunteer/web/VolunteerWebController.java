@@ -17,7 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('FUND_REPRESENTATIVE', 'SYSTEM_ADMIN')")
+@PreAuthorize("hasRole('FUND_REPRESENTATIVE')")
 public class VolunteerWebController {
     private final VolunteerService volunteers;
     private final VolunteerAccessPolicy access;

@@ -125,7 +125,7 @@ class AppUserDetailsServiceTest {
     @Test
     void loadsApplicantWithApplicantRole() {
         User applicant = new User("Оксана", "Афанасьєва", "applicant@helpbridge.test", "applicantHash");
-        when(userRepository.findByEmail("applicant@helpbridge.test")).thenReturn(Optional.of(applicant));
+        when(userRepository.findByEmailIgnoreCase("applicant@helpbridge.test")).thenReturn(Optional.of(applicant));
 
         UserDetails user = service.loadUserByUsername("APPLICANT:applicant@helpbridge.test");
 

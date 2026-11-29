@@ -3,6 +3,7 @@ package com.example.help_bridge.common.security.service;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -45,6 +46,9 @@ public class HelpBridgeAuthenticationManager implements AuthenticationManager {
 
         if (!passwordEncoder.matches(rawPassword, user.getPassword())) {
             throw new BadCredentialsException(BAD_CREDENTIALS);
+        }
+        if (!user.isAccountNonLocked()) {
+            throw new LockedException("E-mail address is not confirmed");
         }
         if (!user.isEnabled()) {
             throw new DisabledException("Account is disabled");

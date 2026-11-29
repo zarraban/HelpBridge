@@ -34,6 +34,9 @@ import static org.mockito.Mockito.when;
 class FundRepresentativeServiceImplTest {
 
     @Mock
+    private com.example.help_bridge.users.auth.AccountEmailPolicy emailPolicy;
+
+    @Mock
     private FundRepresentativeRepository repository;
 
     @Mock
@@ -43,7 +46,7 @@ class FundRepresentativeServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new FundRepresentativeServiceImpl(repository, fundRepository, new BCryptPasswordEncoder());
+        service = new FundRepresentativeServiceImpl(repository, fundRepository, new BCryptPasswordEncoder(), emailPolicy);
     }
 
     private Fund fund() {
@@ -63,7 +66,7 @@ class FundRepresentativeServiceImplTest {
     void create_savesRepresentative_andDoesNotStorePlainPassword() {
         FundRepresentativeRequest request = new FundRepresentativeRequest(
                 "Daria", "Chorna", "chorna@mail.com", "+380501111111", "Secret123!", 1L);
-        when(repository.existsByEmail("chorna@mail.com")).thenReturn(false);
+        when(emailPolicy.isTaken("chorna@mail.com")).thenReturn(false);
         when(fundRepository.findById(1L)).thenReturn(Optional.of(fund()));
         when(repository.save(any(FundRepresentative.class))).thenAnswer(invocation -> {
             FundRepresentative saved = invocation.getArgument(0);
@@ -86,7 +89,7 @@ class FundRepresentativeServiceImplTest {
     void create_throwsDuplicate_whenEmailExists() {
         FundRepresentativeRequest request = new FundRepresentativeRequest(
                 "Daria", "Chorna", "chorna@mail.com", "+380501111111", "Secret123!", 1L);
-        when(repository.existsByEmail("chorna@mail.com")).thenReturn(true);
+        when(emailPolicy.isTaken("chorna@mail.com")).thenReturn(true);
 
         assertThatThrownBy(() -> service.create(request))
                 .isInstanceOf(DuplicateFundRepresentativeException.class);
@@ -98,7 +101,7 @@ class FundRepresentativeServiceImplTest {
     void create_throwsFundNotFound_whenFundMissing() {
         FundRepresentativeRequest request = new FundRepresentativeRequest(
                 "Daria", "Chorna", "chorna@mail.com", "+380501111111", "Secret123!", 99L);
-        when(repository.existsByEmail("chorna@mail.com")).thenReturn(false);
+        when(emailPolicy.isTaken("chorna@mail.com")).thenReturn(false);
         when(fundRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.create(request))
@@ -159,7 +162,7 @@ class FundRepresentativeServiceImplTest {
     void update_changesFields() {
         FundRepresentative rep = representative(10L);
         when(repository.findByIdWithFund(10L)).thenReturn(Optional.of(rep));
-        when(repository.existsByEmailAndIdNot("new@mail.com", 10L)).thenReturn(false);
+        when(emailPolicy.isTakenByAnother("new@mail.com", com.example.help_bridge.users.auth.AccountType.FUND_REPRESENTATIVE, 10L)).thenReturn(false);
 
         FundRepresentativeResponse response = service.update(10L, new FundRepresentativeUpdateRequest(
                 "Olena", "Koval", "new@mail.com", "+380502222222"));
@@ -182,7 +185,7 @@ class FundRepresentativeServiceImplTest {
     @Test
     void update_throwsDuplicate_whenEmailTakenByAnother() {
         when(repository.findByIdWithFund(10L)).thenReturn(Optional.of(representative(10L)));
-        when(repository.existsByEmailAndIdNot("taken@mail.com", 10L)).thenReturn(true);
+        when(emailPolicy.isTakenByAnother("taken@mail.com", com.example.help_bridge.users.auth.AccountType.FUND_REPRESENTATIVE, 10L)).thenReturn(true);
 
         assertThatThrownBy(() -> service.update(10L, new FundRepresentativeUpdateRequest(
                 "Olena", "Koval", "taken@mail.com", "+380502222222")))

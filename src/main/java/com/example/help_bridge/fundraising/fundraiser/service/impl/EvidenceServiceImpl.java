@@ -41,7 +41,7 @@ public class EvidenceServiceImpl implements EvidenceService {
 
         access.requireAddEvidence(fundraiser);
 
-        if (fundraiser.getStatus() == FundraiserStatus.CLOSED) {
+        if (fundraiser.getStatus() == FundraiserStatus.CLOSED || fundraiser.getStatus() == FundraiserStatus.CANCELLED) {
             throw new InvalidFundraiserStateException("Cannot add evidence to a closed fundraiser");
         }
 

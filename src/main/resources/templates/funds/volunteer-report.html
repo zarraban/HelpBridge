@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Звіт по волонтеру')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('report')}"></nav>
+<main id="main-content" class="container">
+    <header th:replace="~{fragments/layout :: pageHeader(${'Звіт по волонтеру: ' + report.name()}, ${#temporals.format(report.from(), 'dd.MM.yyyy') + ' – ' + #temporals.format(report.to(), 'dd.MM.yyyy')}, ~{})}"></header>
+    <section class="card">
+        <p class="muted" th:unless="${report.active()}">Волонтера видалено з команди (неактивний). Історію його роботи збережено.</p>
+        <p>Закрито зборів: <strong id="volunteer-closed-count" th:text="${report.closedFundraisersCount()}"></strong></p>
+        <p class="muted" th:if="${#lists.isEmpty(report.closed())}">За цей період волонтер не закрив жодного збору.</p>
+        <table class="table" th:unless="${#lists.isEmpty(report.closed())}">
+            <thead><tr><th scope="col">Збір</th><th scope="col">Установа</th><th scope="col">Сума, грн</th><th scope="col">Закрито</th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${report.closed()}">
+                <td><a th:href="@{/fundraisers/{id}(id=${c.fundraiserId()})}" th:text="|№${c.fundraiserId()}|"></a></td>
+                <td th:text="${c.institution()}"></td>
+                <td th:text="${c.amount() != null ? #numbers.formatDecimal(c.amount(), 1, 'WHITESPACE', 2, 'COMMA') : ''}"></td>
+                <td th:text="${c.closedAt() != null ? #temporals.format(c.closedAt(), 'dd.MM.yyyy HH:mm') : ''}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <div class="form-actions"><a class="btn btn-secondary" th:href="@{/funds/{id}/report(id=${fundId})}">До звіту фонду</a></div>
+    </section>
+</main>
+</body>
+</html>

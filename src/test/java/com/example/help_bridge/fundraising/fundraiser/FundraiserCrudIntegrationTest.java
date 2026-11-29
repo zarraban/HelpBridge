@@ -7,6 +7,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -70,6 +72,42 @@ class FundraiserCrudIntegrationTest {
                 .singleRow();
         assertThat(row.get("status")).isEqualTo("CLOSED");
         assertThat(row.get("closed_at")).isNotNull();
+    }
+
+    @Test
+    void closeFundraiser_ShouldCloseRequestAndCompleteActiveAssignment() throws Exception {
+        long userId = jdbc.sql("""
+                        insert into users (email, password_hash, first_name, last_name)
+                        values ('close-flow@test.org', 'hash', 'Test', 'Applicant')
+                        returning id""")
+                .query(Long.class).single();
+        long requestId = jdbc.sql("""
+                        insert into requests (version, assistance_type_code, amount, deadline,
+                                              situation_description, need_description, institution_name,
+                                              application_number, data_processing_consent, created_at,
+                                              status, user_id)
+                        values (0, 'MEDICAL', 1000.00, ?, 'Ситуація', 'Потреба', 'Лікарня №1',
+                                'APP-CLOSE-1', true, ?, 'IN_PROGRESS', ?)
+                        returning id""")
+                .params(LocalDate.now().plusMonths(1), LocalDateTime.now(), userId)
+                .query(Long.class).single();
+        long id = insertFundraiser(requestId, "IN_PROGRESS");
+        insertEvidence(id, "R-CLOSE");
+        long assignmentId = jdbc.sql("""
+                        insert into fundraiser_assignment (fundraiser_id, volunteer_id, status, assigned_at)
+                        values (?, 1, 'ACTIVE', now())
+                        returning id""")
+                .param(id).query(Long.class).single();
+
+        mockMvc.perform(post(URL + "/{id}/close", id)).andExpect(status().isNoContent());
+
+        assertThat(statusOf(id)).isEqualTo("CLOSED");
+        assertThat(jdbc.sql("select status from requests where id = ?").param(requestId)
+                .query(String.class).single()).isEqualTo("CLOSED");
+        Map<String, Object> assignment = jdbc.sql("select status, finished_at from fundraiser_assignment where id = ?")
+                .param(assignmentId).query().singleRow();
+        assertThat(assignment.get("status")).isEqualTo("COMPLETED");
+        assertThat(assignment.get("finished_at")).isNotNull();
     }
 
     @Test

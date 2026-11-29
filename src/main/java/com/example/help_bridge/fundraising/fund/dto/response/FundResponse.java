@@ -1,7 +1,6 @@
 package com.example.help_bridge.fundraising.fund.dto.response;
 
 import com.example.help_bridge.fundraising.fund.entity.FundStatus;
-import com.example.help_bridge.users.fundrepresentative.dto.response.FundRepresentativeFundResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -21,6 +20,6 @@ public record FundResponse(
         @Schema(example = "{\"facebook\": \"https://facebook.com/fundhelp\"}") Map<String, String> socialMediaUrls,
         @Schema(example = "Допомагаємо дітям, які залишились без піклування") String description,
         @Schema(description = "Поточний статус фонду") FundStatus status,
-        @Schema(description = "Представники фонду") List<FundRepresentativeFundResponse> representatives
+        @Schema(description = "Представники фонду") List<FundRepresentativeSummary> representatives
 ) {
 }

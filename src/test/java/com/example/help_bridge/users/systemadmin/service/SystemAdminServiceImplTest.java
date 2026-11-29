@@ -31,6 +31,9 @@ import static org.mockito.Mockito.*;
 class SystemAdminServiceImplTest {
 
     @Mock
+    private com.example.help_bridge.users.auth.AccountEmailPolicy emailPolicy;
+
+    @Mock
     private SystemAdminRepository repository;
 
     @Spy
@@ -48,7 +51,7 @@ class SystemAdminServiceImplTest {
     @Test
     void createSystemAdmin_hashesPasswordAndReturnsDto() {
         var request = new SystemAdminCreateRequest("admin@help.ua", "secret123", "Daria", "Chorna");
-        when(repository.existsByEmail("admin@help.ua")).thenReturn(false);
+        when(emailPolicy.isTaken("admin@help.ua")).thenReturn(false);
         when(repository.saveAndFlush(any(SystemAdmin.class))).thenAnswer(inv -> {
             SystemAdmin a = inv.getArgument(0);
             a.setId(1L);
@@ -69,7 +72,7 @@ class SystemAdminServiceImplTest {
     @Test
     void createSystemAdmin_duplicateEmail_throwsAndDoesNotSave() {
         var request = new SystemAdminCreateRequest("admin@help.ua", "secret123", "Daria", "Chorna");
-        when(repository.existsByEmail("admin@help.ua")).thenReturn(true);
+        when(emailPolicy.isTaken("admin@help.ua")).thenReturn(true);
 
         assertThatThrownBy(() -> service.createSystemAdmin(request))
                 .isInstanceOf(DuplicateSystemAdminException.class);
@@ -79,7 +82,7 @@ class SystemAdminServiceImplTest {
     @Test
     void createSystemAdmin_constraintViolationOnFlush_translatedToDuplicate() {
         var request = new SystemAdminCreateRequest("admin@help.ua", "secret123", "Daria", "Chorna");
-        when(repository.existsByEmail(any())).thenReturn(false);
+        when(emailPolicy.isTaken(any())).thenReturn(false);
         when(repository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("unique"));
 
         assertThatThrownBy(() -> service.createSystemAdmin(request))

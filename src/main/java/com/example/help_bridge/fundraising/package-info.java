@@ -1,5 +1,5 @@
 @ApplicationModule(
-        allowedDependencies = {"common::audit", "common::web", "users", "users::exception", "users::*"},
+        allowedDependencies = {"common::audit", "common::web"},
         type = ApplicationModule.Type.OPEN
 )
 package com.example.help_bridge.fundraising;

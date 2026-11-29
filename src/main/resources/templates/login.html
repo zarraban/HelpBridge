@@ -9,8 +9,13 @@
         <header th:replace="~{fragments/layout :: pageHeader('Вхід', 'Оберіть тип облікового запису та введіть дані для входу.', ~{})}"></header>
 
         <th:block th:if="${param.error}"><p th:replace="~{fragments/layout :: alert('error', 'Не вдалося увійти. Перевірте тип облікового запису, email і пароль.')}"></p></th:block>
-        <th:block th:if="${param.disabled}"><p th:replace="~{fragments/layout :: alert('error', 'Обліковий запис неактивний. Зверніться до представника вашого фонду.')}"></p></th:block>
+        <th:block th:if="${param.disabled}"><p th:replace="~{fragments/layout :: alert('error', 'Обліковий запис неактивний або заблокований. Зверніться до адміністратора або представника вашого фонду.')}"></p></th:block>
         <th:block th:if="${param.expired}"><p th:replace="~{fragments/layout :: alert('info', 'Сесію завершено. Увійдіть знову, щоб продовжити роботу.')}"></p></th:block>
+        <th:block th:if="${param.registered}"><p th:replace="~{fragments/layout :: alert('success', 'Реєстрацію завершено. Ми надіслали лист із посиланням: підтвердьте email, і тоді зможете увійти.')}"></p></th:block>
+        <th:block th:if="${param.registeredFund}"><p th:replace="~{fragments/layout :: alert('success', 'Заявку на реєстрацію фонду подано. Підтвердьте email за посиланням із листа. Доступ до заявок відкриється після схвалення адміністратором.')}"></p></th:block>
+        <th:block th:if="${param.unverified}"><p th:replace="~{fragments/layout :: alert('error', 'Email ще не підтверджено. Перейдіть за посиланням із листа або надішліть його ще раз.')}"></p></th:block>
+        <th:block th:if="${param.emailChanged}"><p th:replace="~{fragments/layout :: alert('success', 'Email змінено. Ми надіслали лист на нову адресу: підтвердьте її, і тоді зможете увійти.')}"></p></th:block>
+        <th:block th:if="${param.passwordReset}"><p th:replace="~{fragments/layout :: alert('success', 'Пароль змінено. Увійдіть з новим паролем.')}"></p></th:block>
         <th:block th:if="${param.logout}"><p th:replace="~{fragments/layout :: alert('success', 'Ви вийшли з системи.')}"></p></th:block>
 
         <input id="username" name="username" type="hidden">
@@ -34,6 +39,8 @@
             <input id="password" name="password" type="password" autocomplete="current-password" required>
         </div>
         <div class="form-actions"><button type="submit" class="btn">Увійти</button></div>
+        <p class="field-hint"><a th:href="@{/forgot-password}">Забули пароль?</a> · <a th:href="@{/resend-verification}">Не прийшов лист для підтвердження?</a></p>
+        <p class="field-hint">Немає облікового запису? <a th:href="@{/register}">Зареєструватися</a></p>
         <p class="field-hint" data-submit-status role="status" hidden>Виконуємо вхід…</p>
     </form>
 </main>

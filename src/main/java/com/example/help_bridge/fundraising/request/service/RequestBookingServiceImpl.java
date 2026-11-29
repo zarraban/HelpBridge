@@ -8,7 +8,9 @@ import com.example.help_bridge.fundraising.fund.repository.FundRepository;
 import com.example.help_bridge.fundraising.request.dto.request.RequestDto.RequestResponse;
 import com.example.help_bridge.fundraising.request.entity.Request;
 import com.example.help_bridge.fundraising.request.event.RequestBookedEvent;
-import com.example.help_bridge.fundraising.request.exception.FundNotApprovedException;
+import com.example.help_bridge.fundraising.request.event.RequestReleasedEvent;
+import com.example.help_bridge.fundraising.request.event.RequestStatusChangedEvent;
+import com.example.help_bridge.fundraising.request.exception.FundNotApprovedForBookingException;
 import com.example.help_bridge.fundraising.request.exception.RequestNotFoundException;
 import com.example.help_bridge.fundraising.request.repository.RequestRepository;
 import org.springframework.context.ApplicationEventPublisher;
@@ -45,13 +47,29 @@ public class RequestBookingServiceImpl implements RequestBookingService {
                 .orElseThrow(() -> new FundNotFoundException(fundId));
 
         if (fund.getStatus() != FundStatus.APPROVED) {
-            throw new FundNotApprovedException(fundId);
+            throw new FundNotApprovedForBookingException(fundId);
         }
         if (!viewer.isAdmin()) viewer.requireBook(request);
         request.book(fund);
 
         eventPublisher.publishEvent(new RequestBookedEvent(requestId, fundId));
+        eventPublisher.publishEvent(RequestStatusChangedEvent.of(request, null));
 
+        return RequestMapper.toResponse(request);
+    }
+
+    @Override
+    @AuditAction("REQUEST_RELEASED_BY_FUND")
+    public RequestResponse releaseRequest(Long requestId) {
+        var viewer = access.currentViewer();
+        Request request = requestRepository.findByIdWithDetails(requestId)
+                .orElseThrow(() -> new RequestNotFoundException(requestId));
+        if (!viewer.isAdmin() && !viewer.permissions(request).ownFundInProgress()) {
+            throw new org.springframework.security.access.AccessDeniedException("Only the booking fund may release this request");
+        }
+        Long fundId = request.getFund() == null ? null : request.getFund().getId();
+        request.release();
+        eventPublisher.publishEvent(new RequestReleasedEvent(requestId, fundId));
         return RequestMapper.toResponse(request);
     }
 }

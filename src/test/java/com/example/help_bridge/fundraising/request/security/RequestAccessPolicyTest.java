@@ -112,19 +112,19 @@ class RequestAccessPolicyTest {
     @Test
     void currentViewerLoadsActualFundStatus() {
         var users = mock(UserRepository.class);
-        var representatives = mock(FundRepresentativeRepository.class);
-        var rep = mock(FundRepresentative.class);
+        var representatives = mock(com.example.help_bridge.fundraising.fund.spi.FundRepresentativeDirectory.class);
+        var funds = mock(com.example.help_bridge.fundraising.fund.repository.FundRepository.class);
         var fund = mock(Fund.class);
-        when(rep.getFund()).thenReturn(fund);
         when(fund.getId()).thenReturn(10L);
-        when(representatives.findByEmailIgnoreCase("rep@test.com")).thenReturn(Optional.of(rep));
+        when(representatives.findFundIdByEmail("rep@test.com")).thenReturn(Optional.of(10L));
+        when(funds.findById(10L)).thenReturn(Optional.of(fund));
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                 "FUND_REPRESENTATIVE:rep@test.com", null,
                 List.of(new SimpleGrantedAuthority("ROLE_FUND_REPRESENTATIVE"))));
         SecurityContextHolder.setContext(context);
         try {
-            var policy = new RequestAccessPolicy(users, representatives);
+            var policy = new RequestAccessPolicy(users, representatives, funds);
             var request = request(RequestStatus.NEW, null);
             when(fund.getStatus()).thenReturn(FundStatus.APPROVED);
             assertThat(policy.currentViewer().permissions(request).book()).isTrue();

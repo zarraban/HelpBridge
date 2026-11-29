@@ -3,7 +3,7 @@ package com.example.help_bridge.fundraising.fundraiser.service;
 import com.example.help_bridge.fundraising.fundraiser.dto.response.FundraiserAssignmentResponse;
 import com.example.help_bridge.fundraising.fundraiser.dto.response.VolunteerFundraiserResponse;
 import com.example.help_bridge.fundraising.request.repository.RequestRepository;
-import com.example.help_bridge.users.volunteer.security.VolunteerAccessPolicy;
+import com.example.help_bridge.fundraising.fundraiser.spi.VolunteerAccess;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -15,7 +15,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class VolunteerWorkspaceService {
-    private final VolunteerAccessPolicy access;
+    private final VolunteerAccess access;
     private final FundraiserAssignmentService assignments;
     private final FundraiserService fundraisers;
     private final RequestRepository requests;

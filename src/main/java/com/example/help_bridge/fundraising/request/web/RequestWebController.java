@@ -9,6 +9,7 @@ import com.example.help_bridge.fundraising.request.exception.InvalidAssistanceTy
 import com.example.help_bridge.fundraising.request.exception.InvalidRequestStateException;
 import com.example.help_bridge.fundraising.request.exception.RequestNotFoundException;
 import com.example.help_bridge.fundraising.request.exception.RequesterNotFoundException;
+import com.example.help_bridge.fundraising.request.dto.request.RequestDto.RequestResponse;
 import com.example.help_bridge.fundraising.request.service.RequestService;
 import com.example.help_bridge.fundraising.request.service.RequestVerificationService;
 import com.example.help_bridge.fundraising.user.entity.User;
@@ -58,18 +59,51 @@ public class RequestWebController {
 
     @PreAuthorize(LIST_ROLES)
     @GetMapping
-    public String list(Authentication authentication, Model model) {
+    public String list(Authentication authentication, Model model,
+                       @RequestParam(required = false) String q,
+                       @RequestParam(required = false) String type,
+                       @RequestParam(defaultValue = "false") boolean hot,
+                       @RequestParam(defaultValue = "1") int page) {
         boolean ownRequests = hasRole(authentication, "ROLE_APPLICANT");
         model.addAttribute("ownRequests", ownRequests);
-        model.addAttribute("requests", ownRequests
-                ? requestService.getRequestsByUser(currentUserId(authentication))
-                : requestService.getSharedPool());
+        if (ownRequests) {
+            model.addAttribute("requests", requestService.getRequestsByUser(currentUserId(authentication)));
+        } else {
+            addPool(model, requestService.getSharedPool(), q, type, hot, page);
+        }
         if (hasRole(authentication, "ROLE_SYSTEM_ADMIN")) {
             model.addAttribute("pendingRequests",
                     requestService.getAllRequests(RequestStatus.PENDING_VERIFICATION));
         }
         model.addAttribute("assistanceTypes", requestService.getAssistanceTypes());
         return "requests/list";
+    }
+
+    static final int POOL_PAGE_SIZE = 20;
+
+    /** Search, filter and paginate the shared pool (it stays sorted by urgency, as the service returns it). */
+    private static void addPool(Model model, java.util.List<RequestResponse> pool, String q, String type, boolean hot, int page) {
+        String needle = q == null ? "" : q.trim().toLowerCase(java.util.Locale.ROOT);
+        String typeCode = type == null || type.isBlank() ? null : type;
+        var filtered = pool.stream()
+                .filter(r -> typeCode == null || typeCode.equals(r.assistanceType()))
+                .filter(r -> !hot || r.hot())
+                .filter(r -> needle.isEmpty() || contains(r.institutionName(), needle)
+                        || contains(r.needDescription(), needle) || contains(r.situationDescription(), needle))
+                .toList();
+        int totalPages = Math.max(1, (filtered.size() + POOL_PAGE_SIZE - 1) / POOL_PAGE_SIZE);
+        int current = Math.min(Math.max(page, 1), totalPages);
+        model.addAttribute("requests", filtered.stream().skip((long) (current - 1) * POOL_PAGE_SIZE).limit(POOL_PAGE_SIZE).toList());
+        model.addAttribute("q", q == null ? "" : q);
+        model.addAttribute("type", typeCode);
+        model.addAttribute("hotOnly", hot);
+        model.addAttribute("page", current);
+        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("totalCount", filtered.size());
+    }
+
+    private static boolean contains(String text, String needle) {
+        return text != null && text.toLowerCase(java.util.Locale.ROOT).contains(needle);
     }
 
     @PreAuthorize(LIST_ROLES)
@@ -83,8 +117,27 @@ public class RequestWebController {
             fundraisers.findFundraiserIdByRequestId(id).ifPresent(fundraiserId ->
                     model.addAttribute("fundraiserId", fundraiserId));
         }
+        var permissions = viewer.permissions(request);
+        if (viewer.isAdmin() || permissions.ownFundInProgress()) {
+            // Contact phone is shown only to the fund that booked the request (and to admins).
+            userRepository.findById(request.requesterId())
+                    .map(com.example.help_bridge.fundraising.user.entity.User::getPhone)
+                    .filter(phone -> !phone.isBlank())
+                    .ifPresent(phone -> model.addAttribute("requesterPhone", phone));
+        }
         model.addAttribute("bookingUnavailable", viewer.isRepresentative() && request.status() == RequestStatus.NEW
                 && viewer.fundStatus() != FundStatus.APPROVED);
+        if (viewer.ownsUser(request.requesterId())
+                && (request.status() == RequestStatus.IN_PROGRESS || request.status() == RequestStatus.CLOSED)) {
+            fundraisers.getProgressForApplicant(id).ifPresent(progress -> {
+                model.addAttribute("progress", progress);
+                model.addAttribute("progressEvidences", progress.evidences().stream()
+                        .map(com.example.help_bridge.fundraising.fundraiser.web.EvidenceLink::from).toList());
+            });
+        }
+        if (request.status() == RequestStatus.REJECTED) {
+            requestService.getRejectionComment(id).ifPresent(comment -> model.addAttribute("rejectionComment", comment));
+        }
         model.addAttribute("assistanceTypes", requestService.getAssistanceTypes());
         model.addAttribute("documents", request.documents().stream().map(RequestDocumentLink::from).toList());
         return "requests/details";
@@ -263,7 +316,7 @@ public class RequestWebController {
     private Long currentUserId(Authentication authentication) {
         String username = authentication.getName();
         String email = username.substring(username.indexOf(':') + 1);
-        return userRepository.findByEmail(email)
+        return userRepository.findByEmailIgnoreCase(email)
                 .map(User::getId)
                 .orElseThrow(() -> new AccessDeniedException("Applicant account was not found"));
     }

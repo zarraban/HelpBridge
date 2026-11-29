@@ -162,9 +162,10 @@ class VolunteerWorkspaceWebTest {
                 .andExpect(content().string(containsString("/my/assignments/30/return")));
         mvc.perform(get("/my/assignments/30/complete").with(user("VOLUNTEER:vera@test.org").roles("VOLUNTEER")))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("name=\"closingComment\"")))
-                .andExpect(content().string(containsString("не закриває збір")));
+                .andExpect(content().string(containsString("завершення закриває збір і пов’язану заявку")));
         mvc.perform(get("/my/assignments/30/return").with(user("VOLUNTEER:vera@test.org").roles("VOLUNTEER")))
-                .andExpect(status().isOk()).andExpect(content().string(containsString("name=\"returnReason\"")));
+                .andExpect(status().isOk()).andExpect(content().string(containsString("name=\"returnReason\"")))
+                .andExpect(content().string(containsString("name=\"shortfallAmount\"")));
     }
     @Test void validCompletionAndReturnPassCommentsAndRedirectToUpdatedList() throws Exception {
         ownAssignment(AssignmentStatus.ACTIVE);

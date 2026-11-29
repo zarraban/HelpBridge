@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<html lang="uk" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Команда фонду')}"></head>
 <body>
 <a th:replace="~{fragments/layout :: skipLink}"></a>
 <nav th:replace="~{fragments/layout :: nav('team')}"></nav>
 <main id="main-content" tabindex="-1">
     <header class="page-header"><div class="page-heading"><h1>Команда фонду</h1><p class="muted">Активні волонтери вашого фонду.</p></div>
-        <div class="page-actions"><a class="btn" th:href="@{/funds/{id}/volunteers/new(id=${fundId})}">Додати волонтера</a></div>
+        <div class="page-actions"><a class="btn" th:href="@{/funds/{id}/volunteers/new(id=${fundId})}">Додати волонтера</a>
+            <a class="btn btn-secondary" sec:authorize="hasRole('FUND_REPRESENTATIVE')" th:href="@{/team/representatives}">Представники фонду</a>
+            <a class="btn btn-secondary" th:href="@{/funds/{id}/report(id=${fundId})}">Звіт</a></div>
     </header>
     <th:block th:replace="~{fragments/layout :: messages}"></th:block>
     <section th:if="${#lists.isEmpty(volunteers)}" class="card empty-state">

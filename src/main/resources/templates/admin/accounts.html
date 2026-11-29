@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Облікові записи')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('accounts')}"></nav>
+<main id="main-content" class="container">
+    <header th:replace="~{fragments/layout :: pageHeader('Облікові записи', 'Блокування користувачів. Волонтерів додає й видаляє представник їхнього фонду, адмін може лише заблокувати.', ~{})}"></header>
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+    <nav class="tabs" aria-label="Тип облікового запису">
+        <a class="btn" th:classappend="${type.name() == 'APPLICANT' ? '' : 'btn-secondary'}" th:href="@{/admin/accounts(type=APPLICANT)}">Заявники</a>
+        <a class="btn" th:classappend="${type.name() == 'FUND_REPRESENTATIVE' ? '' : 'btn-secondary'}" th:href="@{/admin/accounts(type=FUND_REPRESENTATIVE)}">Представники фондів</a>
+        <a class="btn" th:classappend="${type.name() == 'VOLUNTEER' ? '' : 'btn-secondary'}" th:href="@{/admin/accounts(type=VOLUNTEER)}">Волонтери</a>
+    </nav>
+    <form class="card form-card" method="get" th:action="@{/admin/accounts}">
+        <input type="hidden" name="type" th:value="${type}">
+        <div class="field"><label for="q">Пошук</label>
+            <input id="q" name="q" type="search" th:value="${q}" maxlength="100" placeholder="Ім'я або email"></div>
+        <div class="form-actions"><button class="btn" type="submit">Знайти</button></div>
+    </form>
+    <p class="muted" th:if="${#lists.isEmpty(rows)}">Облікових записів за цими умовами немає.</p>
+    <p class="field-hint" th:if="${#lists.size(rows) >= limit}" th:text="|Показано перші ${limit} записів: уточніть пошук.|"></p>
+    <div class="table-container" th:unless="${#lists.isEmpty(rows)}" role="region" aria-label="Облікові записи" tabindex="0">
+        <table class="table">
+            <thead><tr><th scope="col">Ім'я</th><th scope="col">Email</th><th scope="col">Телефон</th><th scope="col" th:if="${type.name() != 'APPLICANT'}">Фонд</th><th scope="col">Стан</th><th scope="col">Дії</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${rows}">
+                <td th:text="${r.name()}"></td>
+                <td th:text="${r.email()}"></td>
+                <td th:text="${r.phone()}"></td>
+                <td th:if="${type.name() != 'APPLICANT'}" th:text="${r.fundName()}"></td>
+                <td>
+                    <span class="badge badge-warning" th:if="${r.blocked()}">Заблоковано</span>
+                    <span class="badge badge-neutral" th:unless="${r.emailVerified()}">Email не підтверджено</span>
+                    <span class="badge badge-neutral" th:unless="${r.active()}">Видалений з команди</span>
+                    <span class="badge badge-success" th:if="${!r.blocked() and r.emailVerified() and r.active()}">Активний</span>
+                </td>
+                <td>
+                    <form class="inline-form" th:if="${!r.blocked()}" method="post" th:action="@{/admin/accounts/{t}/{id}/block(t=${r.type()},id=${r.id()})}">
+                        <button class="btn btn-secondary" type="submit" th:aria-label="${'Заблокувати ' + r.email()}">Заблокувати</button>
+                    </form>
+                    <form class="inline-form" th:if="${r.blocked()}" method="post" th:action="@{/admin/accounts/{t}/{id}/unblock(t=${r.type()},id=${r.id()})}">
+                        <button class="btn btn-secondary" type="submit" th:aria-label="${'Розблокувати ' + r.email()}">Розблокувати</button>
+                    </form>
+                    <a class="btn btn-danger" th:if="${type.name() == 'APPLICANT'}" th:href="@{/admin/accounts/APPLICANT/{id}/delete(id=${r.id()})}" th:aria-label="${'Видалити ' + r.email()}">Видалити</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

@@ -54,6 +54,10 @@ public class Request {
     @Column(nullable = false)
     private RequestStatus status;
 
+    /** The administrator's explanation when the request was rejected (null otherwise). */
+    @Column(name = "rejection_comment", length = 1000)
+    private String rejectionComment;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User requester;
@@ -105,10 +109,22 @@ public class Request {
     public void reject() {
         transitionTo(RequestStatus.REJECTED);
     }
+    public void reject(String comment) {
+        transitionTo(RequestStatus.REJECTED);
+        this.rejectionComment = comment == null || comment.isBlank() ? null : comment.trim();
+    }
     public void book(Fund fund) {
         Objects.requireNonNull(fund, "fund must not be null");
         transitionTo(RequestStatus.IN_PROGRESS);
         this.fund = fund;
+    }
+    public void close() {
+        transitionTo(RequestStatus.CLOSED);
+    }
+    /** The fund hands the request back: it returns to the shared pool for other funds. */
+    public void release() {
+        transitionTo(RequestStatus.NEW);
+        this.fund = null;
     }
     public void ensureRejectable() {
         if (status != RequestStatus.PENDING_VERIFICATION) {
@@ -163,6 +179,7 @@ public class Request {
     public boolean isDataProcessingConsent() { return dataProcessingConsent; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public RequestStatus getStatus() { return status; }
+    public String getRejectionComment() { return rejectionComment; }
     public User getRequester() { return requester; }
     public Fund getFund() { return fund; }
     public List<RequestDocument> getDocuments() { return documents; }

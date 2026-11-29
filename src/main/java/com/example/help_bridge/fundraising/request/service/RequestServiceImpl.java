@@ -122,6 +122,16 @@ public class RequestServiceImpl implements RequestService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public java.util.Optional<String> getRejectionComment(Long id) {
+        var viewer = access.currentViewer();
+        Request request = requestRepository.findByIdWithDetails(id)
+                .orElseThrow(() -> new RequestNotFoundException(id));
+        viewer.requireRead(request);
+        return java.util.Optional.ofNullable(request.getRejectionComment());
+    }
+
+    @Override
     @AuditAction("REQUEST_UPDATED")
     public RequestResponse updateRequest(Long id, UpdateRequestRequest dto) {
         var viewer = access.currentViewer();

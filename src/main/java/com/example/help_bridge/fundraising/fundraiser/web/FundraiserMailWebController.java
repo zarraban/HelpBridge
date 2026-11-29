@@ -3,7 +3,7 @@ package com.example.help_bridge.fundraising.fundraiser.web;
 import com.example.help_bridge.common.web.ManagementPages;
 import com.example.help_bridge.fundraising.fundraiser.dto.request.SendMailingRequest;
 import com.example.help_bridge.fundraising.fundraiser.service.FundraiserService;
-import com.example.help_bridge.users.donor.service.DonorService;
+import com.example.help_bridge.fundraising.fundraiser.spi.DonorDirectory;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -25,20 +25,20 @@ import static com.example.help_bridge.common.web.ManagementPages.field;
 @RequiredArgsConstructor
 public class FundraiserMailWebController {
     private final FundraiserService fundraisers;
-    private final DonorService donors;
+    private final DonorDirectory donors;
 
     @GetMapping("/fundraisers/{id}/mail")
     public String form(@PathVariable Long id, Model model) {
         fundraisers.getFundraiserById(id);
         model.addAttribute("form", new MailForm(null, null));
-        return page(id, donors.getDonorsByFundraiserId(id).isEmpty(), model);
+        return page(id, !donors.hasDonors(id), model);
     }
 
     @PostMapping("/fundraisers/{id}/mail")
     public String send(@PathVariable Long id, @Valid @ModelAttribute("form") MailForm form,
                        BindingResult errors, Model model, RedirectAttributes redirect) {
         fundraisers.getFundraiserById(id);
-        boolean noRecipients = donors.getDonorsByFundraiserId(id).isEmpty();
+        boolean noRecipients = !donors.hasDonors(id);
         if (noRecipients || errors.hasErrors()) return page(id, noRecipients, model);
         fundraisers.sendMailToDonors(new SendMailingRequest(id, form.subject(), form.message()));
         redirect.addFlashAttribute("message", "Розсилку поставлено в чергу.");

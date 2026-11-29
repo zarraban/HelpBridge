@@ -34,6 +34,7 @@ public class FundController {
 
     @Operation(summary = "Отримати всі фонди")
     @ApiResponse(responseCode = "200", description = "Список фондів")
+    @PreAuthorize("hasRole('SYSTEM_ADMIN')")
     @GetMapping
     public ResponseEntity<List<FundResponse>> getAllFunds() {
         return ResponseEntity.ok(service.getAllFunds());
@@ -43,6 +44,7 @@ public class FundController {
     @ApiResponse(responseCode = "200", description = "Фонд знайдено")
     @ApiResponse(responseCode = "404", description = "Фонд не знайдено",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @PreAuthorize("@fundAccess.canView(#id)")
     @GetMapping("/{id}")
     public ResponseEntity<FundResponse> getFundById(@PathVariable("id") Long id) {
         return ResponseEntity.ok(service.getFundById(id));
@@ -69,6 +71,7 @@ public class FundController {
     @ApiResponse(responseCode = "200", description = "Фонд оновлено")
     @ApiResponse(responseCode = "404", description = "Фонд не знайдено",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @PreAuthorize("@fundAccess.canManage(#id)")
     @PutMapping("/{id}")
     public ResponseEntity<FundResponse> updateFund(
             @PathVariable("id") Long id,
@@ -94,6 +97,7 @@ public class FundController {
 
     @Operation(summary = "Оновити опис фонду")
     @ApiResponse(responseCode = "200", description = "Опис оновлено")
+    @PreAuthorize("@fundAccess.canManage(#id)")
     @PatchMapping("/{id}/description")
     public ResponseEntity<FundResponse> updateFundDescription(
             @PathVariable("id") Long id,
@@ -115,6 +119,7 @@ public class FundController {
 
     @Operation(summary = "Видалити представника з фонду")
     @ApiResponse(responseCode = "204", description = "Представника видалено")
+    @PreAuthorize("hasRole('SYSTEM_ADMIN')")
     @DeleteMapping("/{fundId}/representatives/{representativeId}")
     public ResponseEntity<Void> removeRepresentative(@PathVariable("fundId") Long fundId,
                                                      @PathVariable("representativeId") Long representativeId) {

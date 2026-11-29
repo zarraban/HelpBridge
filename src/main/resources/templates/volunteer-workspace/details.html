@@ -15,6 +15,7 @@
             <span class="badge badge-warning" th:case="'PENDING_ASSIGNMENT'">Очікує призначення</span>
             <span class="badge" th:case="'IN_PROGRESS'">В роботі</span>
             <span class="badge badge-success" th:case="'CLOSED'">Закритий</span>
+            <span class="badge badge-neutral" th:case="'CANCELLED'">Скасовано</span>
             <span class="badge badge-neutral" th:case="*">Невідомий статус</span>
         </p>
         <th:block th:if="${request != null}">

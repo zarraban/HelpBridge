@@ -24,6 +24,8 @@ public interface RequestRepository extends JpaRepository<Request, Long> {
 
     boolean existsByFundId(Long fundId);
 
+    boolean existsByRequesterId(Long userId);
+
     boolean existsByIdAndFundId(Long id, Long fundId);
 
     long countByStatus(RequestStatus status);

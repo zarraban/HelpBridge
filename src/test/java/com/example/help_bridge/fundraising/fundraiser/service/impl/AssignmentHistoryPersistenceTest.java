@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
-@Import(FundraiserAssignmentServiceImpl.class)
+@Import({FundraiserAssignmentServiceImpl.class, FundraiserCloser.class})
 class AssignmentHistoryPersistenceTest {
     @Autowired TestEntityManager em;
     @Autowired FundraiserAssignmentServiceImpl service;

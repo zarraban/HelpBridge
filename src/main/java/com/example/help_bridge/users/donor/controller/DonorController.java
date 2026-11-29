@@ -5,6 +5,7 @@ import com.example.help_bridge.users.donor.dto.response.DonorResponse;
 import com.example.help_bridge.users.donor.service.DonorService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -14,6 +15,7 @@ import java.util.List;
 
 // TODO When using Thymeleaf will be converted to @Controller
 @RestController
+@PreAuthorize("hasRole('SYSTEM_ADMIN')")
 @RequestMapping("/api/donors")
 @Validated
 public class DonorController {

@@ -23,6 +23,15 @@ public interface VolunteerRepository extends ListCrudRepository<Volunteer, Long>
 
     Optional<Volunteer> findByEmail(String email);
 
+    boolean existsByEmailIgnoreCase(String email);
+
+    long countByBlockedTrue();
+
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
+
+    @Query("SELECT v FROM Volunteer v JOIN FETCH v.fund WHERE v.fund.id = :fundId")
+    List<Volunteer> findAllByFundIdWithFund(@Param("fundId") Long fundId);
+
     @Query("""
             SELECT v FROM Volunteer v
             JOIN FETCH v.fund f

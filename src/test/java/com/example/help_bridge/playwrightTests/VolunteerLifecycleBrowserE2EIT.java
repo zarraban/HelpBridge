@@ -125,9 +125,10 @@ class VolunteerLifecycleBrowserE2EIT extends BrowserTestSupport {
             assertThat(volunteer.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Підтвердити завершення"))).hasCount(0);
             openFundraiser(page);
             assertThat(page.locator("#assignments")).containsText("Допомогу доставлено у повному обсязі");
-            org.assertj.core.api.Assertions.assertThat(fundraisers.findById(fundraiser.getId()).orElseThrow().getStatus()).isEqualTo(FundraiserStatus.IN_PROGRESS);
-            link(page, "Закрити збір").click(); button(page, "Так, закрити збір").click();
-            assertThat(page.locator("main")).containsText("Збір успішно закрито");
+            // Completing the work with evidence attached closes the fundraiser and the request it was raised for.
+            org.assertj.core.api.Assertions.assertThat(fundraisers.findById(fundraiser.getId()).orElseThrow().getStatus()).isEqualTo(FundraiserStatus.CLOSED);
+            org.assertj.core.api.Assertions.assertThat(requests.findById(fundraiser.getRequestId()).orElseThrow().getStatus())
+                    .isEqualTo(com.example.help_bridge.fundraising.request.entity.RequestStatus.CLOSED);
             volunteer.navigate("/my/fundraisers/" + fundraiser.getId());
             assertThat(volunteer.locator("main")).containsText("Закритий");
             assertThat(volunteer.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("Додати доказ").setExact(true))).hasCount(0);

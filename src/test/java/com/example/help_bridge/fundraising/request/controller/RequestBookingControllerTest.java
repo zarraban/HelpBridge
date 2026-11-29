@@ -3,7 +3,7 @@ package com.example.help_bridge.fundraising.request.controller;
 import com.example.help_bridge.fundraising.request.dto.request.RequestBookingDto;
 import com.example.help_bridge.fundraising.request.dto.request.RequestDto.RequestResponse;
 import com.example.help_bridge.fundraising.request.entity.RequestStatus;
-import com.example.help_bridge.fundraising.request.exception.FundNotApprovedException;
+import com.example.help_bridge.fundraising.request.exception.FundNotApprovedForBookingException;
 import com.example.help_bridge.fundraising.request.exception.InvalidRequestStateException;
 import com.example.help_bridge.fundraising.request.service.RequestBookingService;
 import org.junit.jupiter.api.Test;
@@ -75,9 +75,9 @@ class RequestBookingControllerTest {
         RequestBookingDto dto = new RequestBookingDto(2L);
 
         when(requestBookingService.bookRequest(1L, 2L))
-                .thenThrow(new FundNotApprovedException(2L));
+                .thenThrow(new FundNotApprovedForBookingException(2L));
 
-        assertThrows(FundNotApprovedException.class,
+        assertThrows(FundNotApprovedForBookingException.class,
                 () -> requestBookingController.bookRequest(1L, dto));
 
         verify(requestBookingService).bookRequest(1L, dto.fundId());

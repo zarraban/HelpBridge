@@ -43,7 +43,10 @@ class VolunteerWorkflowAccessTest {
     @BeforeEach void setUp() {
         team = new VolunteerAccessPolicy(identity, volunteers);
         access = new FundraiserAccessPolicy(identity, team, assignments, requests);
-        service = new FundraiserAssignmentServiceImpl(assignments, fundraisers, directory, access, team);
+        service = new FundraiserAssignmentServiceImpl(assignments, fundraisers, directory, access, team,
+                new com.example.help_bridge.fundraising.fundraiser.service.impl.FundraiserCloser(fundraisers,
+                        org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class)),
+                org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
         fundraiser = new Fundraiser();
         fundraiser.setId(10L);
         fundraiser.setRequestId(20L);
@@ -65,24 +68,36 @@ class VolunteerWorkflowAccessTest {
         when(volunteers.findByEmail("volunteer@test.org")).thenReturn(Optional.of(volunteer));
     }
     void representative() {
-        when(identity.currentViewer()).thenReturn(new RequestAccessPolicy.Viewer("FUND_REPRESENTATIVE", null, 2L));
+        when(identity.currentViewer()).thenReturn(new RequestAccessPolicy.Viewer("FUND_REPRESENTATIVE", null, 2L, com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED));
     }
 
     @Test void representativeCannotReadOrMutateForeignTeam() {
         representative();
         var service = new VolunteerServiceImpl(volunteers, mock(org.springframework.context.ApplicationEventPublisher.class),
                 mock(com.example.help_bridge.fundraising.fund.repository.FundRepository.class),
-                mock(org.springframework.security.crypto.password.PasswordEncoder.class), team, assignments);
+                mock(org.springframework.security.crypto.password.PasswordEncoder.class), team, assignments,
+                mock(com.example.help_bridge.users.auth.AccountEmailPolicy.class));
         assertThrows(AccessDeniedException.class, () -> service.getFundVolunteers(3L));
         assertThrows(AccessDeniedException.class, () -> service.getFundVolunteer(3L, 5L));
         assertThrows(AccessDeniedException.class, () -> service.removeVolunteer(3L, 5L));
         verifyNoInteractions(volunteers);
     }
-    @Test void ownTeamAndAdminAreAllowed() {
+    @Test void approvedRepresentativeManagesOwnTeamAndAdminOnlyLooks() {
         representative();
         assertDoesNotThrow(() -> team.requireManageFund(2L));
+        assertDoesNotThrow(() -> team.requireViewFund(2L));
+        assertThrows(AccessDeniedException.class, () -> team.requireManageFund(3L));
         when(identity.currentViewer()).thenReturn(new RequestAccessPolicy.Viewer("SYSTEM_ADMIN", null, null));
-        assertDoesNotThrow(() -> team.requireManageFund(3L));
+        assertDoesNotThrow(() -> team.requireViewFund(3L));
+        assertThrows(AccessDeniedException.class, () -> team.requireManageFund(3L));
+    }
+    @Test void representativeOfAFundThatIsNotApprovedManagesNothing() {
+        for (var status : com.example.help_bridge.fundraising.fund.entity.FundStatus.values()) {
+            if (status == com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED) continue;
+            when(identity.currentViewer()).thenReturn(new RequestAccessPolicy.Viewer("FUND_REPRESENTATIVE", null, 2L, status));
+            assertThrows(AccessDeniedException.class, () -> team.requireManageFund(2L));
+            assertThrows(AccessDeniedException.class, () -> team.requireViewFund(2L));
+        }
     }
     @Test void volunteerOnlyReadsOwnAssignmentList() {
         volunteer();
@@ -163,7 +178,8 @@ class VolunteerWorkflowAccessTest {
     }
     @Test void anonymousTeamAccessIsDenied() {
         var actualIdentity = new RequestAccessPolicy(mock(com.example.help_bridge.fundraising.user.repository.UserRepository.class),
-                mock(com.example.help_bridge.users.fundrepresentative.repository.FundRepresentativeRepository.class));
+                mock(com.example.help_bridge.fundraising.fund.spi.FundRepresentativeDirectory.class),
+                mock(com.example.help_bridge.fundraising.fund.repository.FundRepository.class));
         assertThrows(AccessDeniedException.class, () -> new VolunteerAccessPolicy(actualIdentity, volunteers).requireManageFund(2L));
         assertThrows(AccessDeniedException.class, () -> team.currentVolunteerId());
     }

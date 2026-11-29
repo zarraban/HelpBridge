@@ -14,6 +14,31 @@
     </header>
     <th:block th:if="${messageSection != 'documents'}"><th:block th:replace="~{fragments/layout :: messages}"></th:block></th:block>
 
+    <section class="card details-section" th:if="${request.status.name() == 'REJECTED'}" aria-labelledby="rejection-heading">
+        <h2 id="rejection-heading">Заявку відхилено</h2>
+        <p th:if="${rejectionComment != null}"><strong>Пояснення адміністратора:</strong> <span th:text="${rejectionComment}"></span></p>
+        <p class="muted" th:if="${rejectionComment == null}">Адміністратор не залишив пояснення.</p>
+    </section>
+
+    <section id="progress" class="card details-section" th:if="${progress != null}" aria-labelledby="progress-heading">
+        <h2 id="progress-heading">Хід збору</h2>
+        <dl class="details-grid">
+            <div><dt>Стан збору</dt><dd th:text="${progress.status.name() == 'CLOSED' ? 'Завершено' : (progress.status.name() == 'PENDING_ASSIGNMENT' ? 'Очікує на виконавця' : (progress.status.name() == 'CANCELLED' ? 'Фонд передумав, заявка повернулась до пулу' : 'Виконується'))}"></dd></div>
+            <div><dt>Розпочато</dt><dd th:text="${progress.createdAt != null ? #temporals.format(progress.createdAt, 'dd.MM.yyyy HH:mm') : 'Не вказано'}"></dd></div>
+            <div th:if="${progress.closedAt != null}"><dt>Завершено</dt><dd th:text="${#temporals.format(progress.closedAt, 'dd.MM.yyyy HH:mm')}"></dd></div>
+        </dl>
+        <h3>Докази допомоги</h3>
+        <p class="muted" th:if="${#lists.isEmpty(progressEvidences)}">Фонд ще не додав доказів.</p>
+        <article class="evidence-item" th:each="e : ${progressEvidences}">
+            <dl class="details-grid">
+                <div><dt>Номер чека</dt><dd th:text="${!#strings.isEmpty(e.receiptNumber) ? e.receiptNumber : 'Не вказано'}"></dd></div>
+                <div><dt>Дата</dt><dd th:text="${e.createdAt != null ? #temporals.format(e.createdAt, 'dd.MM.yyyy HH:mm') : 'Не вказано'}"></dd></div>
+            </dl>
+            <p class="details-text" th:if="${!#strings.isEmpty(e.feedback)}" th:text="${e.feedback}"></p>
+            <a th:if="${e.url != null}" th:href="${e.url}" target="_blank" rel="noopener noreferrer">Відкрити звіт<span class="visually-hidden"> у новій вкладці</span></a>
+        </article>
+    </section>
+
     <section class="card details-section" aria-labelledby="summary-heading">
         <h2 id="summary-heading">Основна інформація</h2>
         <div th:replace="~{fragments/layout :: requestStatus(${request.status}, ${request.hot})}"></div>
@@ -22,6 +47,7 @@
             <div><dt>Потрібна сума</dt><dd><span th:text="${#numbers.formatDecimal(request.amount, 1, 'WHITESPACE', 2, 'COMMA')}"></span> грн</dd></div>
             <div><dt>Крайній термін</dt><dd><time th:datetime="${request.deadline}" th:text="${#temporals.format(request.deadline, 'dd.MM.yyyy')}"></time></dd></div>
             <div><dt>Дата створення</dt><dd><time th:datetime="${request.createdAt}" th:text="${#temporals.format(request.createdAt, 'dd.MM.yyyy HH:mm')}"></time></dd></div>
+            <div th:if="${requesterPhone != null}"><dt>Телефон заявника</dt><dd><a th:href="'tel:' + ${requesterPhone}" th:text="${requesterPhone}"></a></dd></div>
             <div sec:authorize="hasRole('SYSTEM_ADMIN')"><dt>ID заявника</dt><dd th:text="${request.requesterId}"></dd></div>
             <div sec:authorize="hasRole('SYSTEM_ADMIN')" th:if="${request.fundId != null}"><dt>ID фонду</dt><dd th:text="${request.fundId}"></dd></div>
         </dl>
@@ -80,6 +106,11 @@
     </section>
     <p class="alert alert-warning" th:if="${bookingUnavailable}">Бронювання недоступне: ваш фонд має отримати схвалення адміністратора.</p>
     <p class="alert alert-success" th:if="${permissions.ownFundInProgress}" role="status">Ваш фонд узяв заявку в роботу.</p>
+    <section class="card details-section" th:if="${permissions.ownFundInProgress}" aria-labelledby="release-heading">
+        <h2 id="release-heading">Не вдається виконати заявку?</h2>
+        <p class="muted">Поки до збору не додано доказів, фонд може повернути заявку до спільного пулу, щоб її взяв інший фонд.</p>
+        <a class="btn btn-secondary" th:href="@{/requests/{id}/release(id=${request.id})}">Повернути заявку до пулу</a>
+    </section>
     <section id="review" class="card details-section" th:if="${permissions.review}" aria-labelledby="review-heading">
         <h2 id="review-heading">Рішення щодо заявки</h2>
         <p>Перевірте інформацію та <a href="#documents">документи заявки</a> перед ухваленням рішення.</p>

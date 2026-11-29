@@ -19,13 +19,16 @@
         <li sec:authorize="hasRole('APPLICANT')">
             <a th:href="@{/requests/new}" th:attr="aria-current=${activePage == 'new-request' ? 'page' : null}">Нова заявка</a>
         </li>
-        <li sec:authorize="hasAnyRole('FUND_REPRESENTATIVE', 'SYSTEM_ADMIN')">
+        <li th:unless="${fundPending}" sec:authorize="hasAnyRole('FUND_REPRESENTATIVE', 'SYSTEM_ADMIN')">
             <a th:href="@{/requests}" th:attr="aria-current=${activePage == 'requests' ? 'page' : null}">Спільний пул</a>
         </li>
-        <li sec:authorize="hasAnyRole('FUND_REPRESENTATIVE', 'SYSTEM_ADMIN')">
+        <li th:unless="${fundPending}" sec:authorize="hasAnyRole('FUND_REPRESENTATIVE', 'SYSTEM_ADMIN')">
             <a th:href="@{/fundraisers}" th:attr="aria-current=${activePage == 'fundraisers' ? 'page' : null}">Збори</a>
         </li>
-        <li sec:authorize="hasRole('FUND_REPRESENTATIVE')">
+        <li th:unless="${fundPending}" sec:authorize="hasRole('FUND_REPRESENTATIVE')">
+            <a th:href="@{/report}" th:attr="aria-current=${activePage == 'report' ? 'page' : null}">Звіт</a>
+        </li>
+        <li th:unless="${fundPending}" sec:authorize="hasRole('FUND_REPRESENTATIVE')">
             <a th:href="@{/team}" th:attr="aria-current=${activePage == 'team' ? 'page' : null}">Команда</a>
         </li>
         <li sec:authorize="hasRole('SYSTEM_ADMIN')">
@@ -37,6 +40,9 @@
         </li>
         <li sec:authorize="hasRole('SYSTEM_ADMIN')"><a th:href="@{/fund-representatives}">Представники</a></li>
         <li sec:authorize="hasRole('SYSTEM_ADMIN')"><a th:href="@{/system-admins}">Адміністратори</a></li>
+        <li sec:authorize="hasRole('SYSTEM_ADMIN')"><a th:href="@{/admin}" th:attr="aria-current=${activePage == 'admin' ? 'page' : null}">Кабінет</a></li>
+        <li sec:authorize="hasRole('SYSTEM_ADMIN')"><a th:href="@{/admin/accounts}" th:attr="aria-current=${activePage == 'accounts' ? 'page' : null}">Акаунти</a></li>
+        <li sec:authorize="hasRole('SYSTEM_ADMIN')"><a th:href="@{/admin/audit}" th:attr="aria-current=${activePage == 'audit' ? 'page' : null}">Журнал дій</a></li>
         <li sec:authorize="hasRole('SYSTEM_ADMIN')"><a th:href="@{/donors}">Донори</a></li>
     </ul>
 
@@ -54,11 +60,14 @@
         <span class="role-badge" sec:authorize="hasRole('VOLUNTEER')">Волонтер</span>
         <span class="role-badge" sec:authorize="hasRole('DONOR')">Донор</span>
     </span>
+    <a sec:authorize="isAuthenticated()" th:href="@{/profile}" th:attr="aria-current=${activePage == 'profile' ? 'page' : null}">Профіль</a>
     <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post">
         <button type="submit" class="btn btn-link">Вийти</button>
     </form>
     <a sec:authorize="!isAuthenticated()" th:href="@{/login}"
        th:attr="aria-current=${activePage == 'login' ? 'page' : null}">Увійти</a>
+    <a sec:authorize="!isAuthenticated()" th:href="@{/register}"
+       th:attr="aria-current=${activePage == 'register' ? 'page' : null}">Реєстрація</a>
 </nav>
 <header class="page-header" th:fragment="pageHeader(title, description, actions)">
     <div class="page-heading">

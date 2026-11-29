@@ -51,7 +51,7 @@ class VolunteerWebTest {
                 .andExpect(content().string(containsString(BASE + "/5/edit")));
     }
     @Test void teamShortcutUsesAuthenticatedFund() throws Exception {
-        when(identity.currentViewer()).thenReturn(new RequestAccessPolicy.Viewer("FUND_REPRESENTATIVE", null, 2L));
+        when(identity.currentViewer()).thenReturn(new RequestAccessPolicy.Viewer("FUND_REPRESENTATIVE", null, 2L, com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED));
         mvc.perform(get("/team").with(user("rep").roles("FUND_REPRESENTATIVE")))
                 .andExpect(redirectedUrl(BASE));
     }

@@ -48,7 +48,7 @@ public class FundraiserAssignmentController {
         return ResponseEntity.ok(assignmentService.returnAssignment(assignmentId, returnAssignmentRequest));
     }
 
-    @PreAuthorize("hasAnyRole('SYSTEM_ADMIN', 'FUND_REPRESENTATIVE')")
+    @PreAuthorize("hasRole('FUND_REPRESENTATIVE')")
     @PostMapping("/fundraisers/{fundraiserId}/assignments")
     public ResponseEntity<AssignVolunteerResponse> assignVolunteerToFund(
             @PathVariable(value = "fundraiserId") Long fundraiserId,

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Реєстрація фонду')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('register')}"></nav>
+<main id="main-content" tabindex="-1">
+    <header th:replace="~{fragments/layout :: pageHeader('Реєстрація фонду', 'Подайте заявку на реєстрацію фонду. Доступ до спільного пулу заявок відкриється після схвалення адміністратором.', ~{})}"></header>
+    <form class="card narrow" data-submit-once th:object="${form}" method="post" th:action="@{/register/fund}">
+        <p class="alert alert-error" role="alert" th:if="${#fields.hasErrors('*')}">Реєстрацію не завершено. Перевірте помилки нижче.</p>
+        <h2>Представник фонду</h2>
+        <div class="field">
+            <label for="firstName">Ім’я</label>
+            <input id="firstName" type="text" th:field="*{firstName}" required autocomplete="given-name" maxlength="50" th:errorclass="field-invalid" aria-describedby="firstName-error" th:attr="aria-invalid=${#fields.hasErrors('firstName')}">
+            <span id="firstName-error" class="field-error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></span>
+        </div>
+        <div class="field">
+            <label for="lastName">Прізвище</label>
+            <input id="lastName" type="text" th:field="*{lastName}" required autocomplete="family-name" maxlength="50" th:errorclass="field-invalid" aria-describedby="lastName-error" th:attr="aria-invalid=${#fields.hasErrors('lastName')}">
+            <span id="lastName-error" class="field-error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></span>
+        </div>
+        <div class="field">
+            <label for="password">Пароль</label>
+            <input id="password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required aria-describedby="password-hint password-error" th:attr="aria-invalid=${#fields.hasErrors('password')}" th:classappend="${#fields.hasErrors('password') ? 'field-invalid' : ''}">
+            <span id="password-hint" class="field-hint">Від 8 до 72 символів. Після помилки введіть пароль повторно.</span>
+            <span id="password-error" class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+        </div>
+        <h2>Дані фонду</h2>
+        <div class="field">
+            <label for="fundName">Повна юридична назва</label>
+            <input id="fundName" type="text" th:field="*{fundName}" required maxlength="150" th:errorclass="field-invalid" aria-describedby="fundName-error" th:attr="aria-invalid=${#fields.hasErrors('fundName')}">
+            <span id="fundName-error" class="field-error" th:if="${#fields.hasErrors('fundName')}" th:errors="*{fundName}"></span>
+        </div>
+        <div class="field">
+            <label for="edrpou">Код ЄДРПОУ</label>
+            <input id="edrpou" type="text" th:field="*{edrpou}" required maxlength="8" pattern="[0-9]{8}" inputmode="numeric" th:errorclass="field-invalid" aria-describedby="edrpou-error" th:attr="aria-invalid=${#fields.hasErrors('edrpou')}">
+            <span id="edrpou-error" class="field-error" th:if="${#fields.hasErrors('edrpou')}" th:errors="*{edrpou}"></span>
+        </div>
+        <div class="field">
+            <label for="iban">Банківські реквізити (IBAN)</label>
+            <input id="iban" type="text" th:field="*{iban}" required maxlength="29" pattern="UA[0-9]{27}" placeholder="UA…" th:errorclass="field-invalid" aria-describedby="iban-error" th:attr="aria-invalid=${#fields.hasErrors('iban')}">
+            <span id="iban-error" class="field-error" th:if="${#fields.hasErrors('iban')}" th:errors="*{iban}"></span>
+        </div>
+        <div class="field">
+            <label for="registeredAddress">Юридична адреса</label>
+            <input id="registeredAddress" type="text" th:field="*{registeredAddress}" required maxlength="255" th:errorclass="field-invalid" aria-describedby="registeredAddress-hint registeredAddress-error" th:attr="aria-invalid=${#fields.hasErrors('registeredAddress')}">
+            <span id="registeredAddress-hint" class="field-hint">Зареєстрована адреса згідно з випискою з ЄДР.</span>
+            <span id="registeredAddress-error" class="field-error" th:if="${#fields.hasErrors('registeredAddress')}" th:errors="*{registeredAddress}"></span>
+        </div>
+        <div class="field">
+            <label for="actualAddress">Фактична адреса</label>
+            <input id="actualAddress" type="text" th:field="*{actualAddress}" required maxlength="255" th:errorclass="field-invalid" aria-describedby="actualAddress-hint actualAddress-error" th:attr="aria-invalid=${#fields.hasErrors('actualAddress')}">
+            <span id="actualAddress-hint" class="field-hint">Місцезнаходження офісу. Якщо збігається з юридичною, вкажіть її ще раз.</span>
+            <span id="actualAddress-error" class="field-error" th:if="${#fields.hasErrors('actualAddress')}" th:errors="*{actualAddress}"></span>
+        </div>
+        <div class="field">
+            <label for="email">Офіційна корпоративна пошта</label>
+            <input id="email" type="email" th:field="*{email}" required autocomplete="email" maxlength="100" th:errorclass="field-invalid" aria-describedby="email-hint email-error" th:attr="aria-invalid=${#fields.hasErrors('email')}">
+            <span id="email-hint" class="field-hint">Використовується як логін представника фонду.</span>
+            <span id="email-error" class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+        </div>
+        <div class="field">
+            <label for="phone">Номер телефону організації</label>
+            <input id="phone" type="tel" th:field="*{phone}" required autocomplete="tel" maxlength="13" th:errorclass="field-invalid" aria-describedby="phone-error" th:attr="aria-invalid=${#fields.hasErrors('phone')}">
+            <span id="phone-error" class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+        </div>
+        <div class="field">
+            <label for="website">Офіційний сайт</label>
+            <input id="website" type="url" th:field="*{website}" required maxlength="255" placeholder="https://" th:errorclass="field-invalid" aria-describedby="website-error" th:attr="aria-invalid=${#fields.hasErrors('website')}">
+            <span id="website-error" class="field-error" th:if="${#fields.hasErrors('website')}" th:errors="*{website}"></span>
+        </div>
+        <div class="field">
+            <label for="socialMediaLinks">Соцмережі</label>
+            <textarea id="socialMediaLinks" th:field="*{socialMediaLinks}" rows="3" maxlength="1000" th:errorclass="field-invalid" aria-describedby="socialMediaLinks-hint socialMediaLinks-error" th:attr="aria-invalid=${#fields.hasErrors('socialMediaLinks')}"></textarea>
+            <span id="socialMediaLinks-hint" class="field-hint">Необов’язково. Усі сторінки Facebook, Instagram, LinkedIn тощо, кожне посилання з нового рядка.</span>
+            <span id="socialMediaLinks-error" class="field-error" th:if="${#fields.hasErrors('socialMediaLinks')}" th:errors="*{socialMediaLinks}"></span>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn">Подати заявку</button>
+            <a class="btn btn-secondary" th:href="@{/login}">Скасувати</a>
+        </div>
+        <p data-submit-status class="field-hint" role="status" hidden>Надсилаємо дані…</p>
+    </form>
+</main>
+</body>
+</html>

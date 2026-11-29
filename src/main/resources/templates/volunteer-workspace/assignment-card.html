@@ -13,6 +13,7 @@
         <span th:case="'PENDING_ASSIGNMENT'">Очікує призначення</span>
         <span th:case="'IN_PROGRESS'">В роботі</span>
         <span th:case="'CLOSED'">Закритий</span>
+        <span th:case="'CANCELLED'">Скасовано</span>
         <span th:case="*">Невідомий</span>
     </p>
     <dl class="details-grid">
@@ -20,6 +21,7 @@
         <div><dt>Завершено / повернуто</dt><dd th:text="${a.finishedAt != null ? #temporals.format(a.finishedAt, 'dd.MM.yyyy HH:mm') : 'Ще в роботі'}"></dd></div>
     </dl>
     <th:block th:if="${!#strings.isEmpty(a.returnReason)}"><h4>Причина повернення</h4><p class="details-text" th:text="${a.returnReason}"></p></th:block>
+    <th:block th:if="${a.shortfallAmount != null}"><h4>Не вистачало</h4><p class="details-text"><span th:text="${#numbers.formatDecimal(a.shortfallAmount, 1, 'WHITESPACE', 2, 'COMMA')}"></span> грн</p></th:block>
     <th:block th:if="${!#strings.isEmpty(a.closingComment)}"><h4>Коментар завершення</h4><p class="details-text" th:text="${a.closingComment}"></p></th:block>
     <p th:if="${link && a.fundraiserId != null}"><a class="btn btn-secondary" th:href="@{/my/fundraisers/{id}(id=${a.fundraiserId})}" th:aria-label="${'Переглянути збір №' + a.fundraiserId}">Деталі збору</a></p>
     <div class="form-actions" th:if="${a.status?.name() == 'ACTIVE'}">

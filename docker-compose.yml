@@ -37,6 +37,19 @@ services:
       SECURITY_CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # Public address of the site: used in the links of e-mails (e-mail confirmation, password reset)
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL in .env, e.g. https://helpbridge.example.org}
+      # Without a working SMTP server nobody can confirm an e-mail address and log in.
+      HELPBRIDGE_MAILING_ENABLED: "true"
+      # Letters with one-time links must not wait long: deliver the queue every minute (up to 20 recipients per run).
+      HELPBRIDGE_SCHEDULING_MAILING_DELIVERY_CRON: "0 * * * * *"
+      HELPBRIDGE_MAILING_FROM: ${MAIL_FROM:?Set MAIL_FROM in .env, e.g. no-reply@helpbridge.example.org}
+      SPRING_MAIL_HOST: ${SMTP_HOST:?Set SMTP_HOST in .env}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SMTP_AUTH:-true}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SMTP_STARTTLS:-true}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
     depends_on:
       postgres-db:

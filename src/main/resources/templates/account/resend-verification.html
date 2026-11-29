@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Підтвердження email')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('login')}"></nav>
+<main id="main-content" tabindex="-1">
+    <header th:replace="~{fragments/layout :: pageHeader('Підтвердження email', 'Надішліть лист із посиланням для підтвердження ще раз.', ~{})}"></header>
+    <th:block th:if="${sent}"><p th:replace="~{fragments/layout :: alert('success', 'Якщо обліковий запис існує і ще не підтверджений, ми надіслали новий лист. Якщо його немає, перевірте папку «Спам».')}"></p></th:block>
+    <form class="card narrow" data-submit-once th:object="${form}" method="post" th:action="@{/resend-verification}">
+        <p class="alert alert-error" role="alert" th:if="${#fields.hasErrors('*')}">Перевірте помилки нижче.</p>
+        <div class="field">
+            <label for="accountType">Тип облікового запису</label>
+            <select id="accountType" th:field="*{accountType}" required>
+                <option value="APPLICANT">Заявник</option>
+                <option value="FUND_REPRESENTATIVE">Представник фонду</option>
+                <option value="VOLUNTEER" th:unless="${onlyConfirmable}">Волонтер</option>
+                <option value="SYSTEM_ADMIN" th:unless="${onlyConfirmable}">Адміністратор</option>
+            </select>
+            <span class="field-error" th:if="${#fields.hasErrors('accountType')}" th:errors="*{accountType}"></span>
+        </div>
+        <div class="field">
+            <label for="email">Email</label>
+            <input id="email" type="email" th:field="*{email}" maxlength="100" required autocomplete="email" th:errorclass="field-invalid" aria-describedby="email-hint email-error">
+            <span id="email-hint" class="field-hint">Адреса, яку ви вказували при реєстрації.</span>
+            <span id="email-error" class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn">Надіслати лист ще раз</button>
+            <a class="btn btn-secondary" th:href="@{/login}">До входу</a>
+        </div>
+        <p data-submit-status class="field-hint" role="status" hidden>Надсилаємо…</p>
+    </form>
+</main>
+</body>
+</html>

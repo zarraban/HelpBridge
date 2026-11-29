@@ -28,6 +28,7 @@ public class FundRepresentativeController {
         return service.create(request);
     }
 
+    @PreAuthorize("@representativeAccess.canRead(#id)")
     @GetMapping("/{id}")
     public FundRepresentativeResponse getById(@PathVariable Long id) {
         return service.getById(id);
@@ -39,11 +40,13 @@ public class FundRepresentativeController {
         return service.getAll();
     }
 
+    @PreAuthorize("@representativeAccess.canReadFund(#fundId)")
     @GetMapping("/fund/{fundId}")
     public List<FundRepresentativeResponse> getByFund(@PathVariable Long fundId) {
         return service.getByFundId(fundId);
     }
 
+    @PreAuthorize("@representativeAccess.canChange(#id)")
     @PutMapping("/{id}")
     public FundRepresentativeResponse update(@PathVariable Long id,
                                              @Valid @RequestBody FundRepresentativeUpdateRequest request) {

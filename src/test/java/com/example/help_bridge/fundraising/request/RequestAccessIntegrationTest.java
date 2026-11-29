@@ -61,7 +61,7 @@ class RequestAccessIntegrationTest {
 
     @BeforeEach
     void seed() {
-        owner = users.save(new User("Owner", "Test", "owner@access.test", "hash"));
+        owner = users.save(new User("Owner", "Test", "owner@access.test", "+380509998877", "hash"));
         other = users.save(new User("Other", "Test", "other@access.test", "hash"));
         own = requests.save(request(owner));
         foreign = requests.save(request(other));
@@ -183,6 +183,20 @@ class RequestAccessIntegrationTest {
     }
 
     @Test
+    void applicantPhoneIsVisibleOnlyToTheFundThatBookedTheRequest() throws Exception {
+        var fund = bookingFund(com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED);
+        own.approve();
+        requests.saveAndFlush(own);
+        String page = "/requests/" + own.getId();
+        mvc.perform(get(page).with(bookingRep())).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("+380509998877"))));
+        own.book(fund);
+        requests.saveAndFlush(own);
+        mvc.perform(get(page).with(bookingRep())).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("+380509998877")));
+    }
+
+    @Test
     void fundConfirmsBookingAndSeesRequestInProgress() throws Exception {
         var fund = bookingFund(com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED);
         own.approve();
@@ -246,17 +260,16 @@ class RequestAccessIntegrationTest {
         var fund = bookingFund(com.example.help_bridge.fundraising.fund.entity.FundStatus.PENDING_APPROVAL);
         own.approve();
         requests.saveAndFlush(own);
-        mvc.perform(get("/requests/" + own.getId()).with(bookingRep())).andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("ваш фонд має отримати схвалення адміністратора")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(">Взяти в роботу</a>"))));
-        mvc.perform(get("/requests/" + own.getId() + "/book").with(bookingRep()))
-                .andExpect(redirectedUrl("/requests")).andExpect(flash().attributeExists("error"));
+        // A fund that is not approved yet only follows its own application: every other page sends it back there.
+        String ownFundPage = "/funds/" + fund.getId();
+        mvc.perform(get("/requests/" + own.getId()).with(bookingRep())).andExpect(redirectedUrl(ownFundPage));
+        mvc.perform(get("/requests/" + own.getId() + "/book").with(bookingRep())).andExpect(redirectedUrl(ownFundPage));
         mvc.perform(post("/api/v1/requests/" + own.getId() + "/fundraiser").with(bookingRep())
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"fundId\":999999}"))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/requests/" + own.getId() + "/book").with(bookingRep())
                         .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
-                .andExpect(redirectedUrl("/requests")).andExpect(flash().attributeExists("error"));
+                .andExpect(redirectedUrl(ownFundPage));
         assertThat(own.getStatus()).isEqualTo(RequestStatus.NEW);
         assertThat(own.getFund()).isNull();
         fund.setStatus(com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED);
@@ -650,8 +663,10 @@ class RequestAccessIntegrationTest {
 
     @Test
     void representativeOnlySeesPoolAndOwnFundRequests() {
-        Fund fund = funds.save(new Fund("Access Fund", "98765432", "UA00", "Kyiv", "Kyiv",
-                "+380501112233", "fund@access.test", "https://fund.test", Map.of()));
+        Fund fund = new Fund("Access Fund", "98765432", "UA00", "Kyiv", "Kyiv",
+                "+380501112233", "fund@access.test", "https://fund.test", Map.of());
+        fund.setStatus(com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED);
+        fund = funds.save(fund);
         representatives.save(new FundRepresentative("Rep", "Test", "rep@access.test", "+380501112233", "hash", fund));
         var pool = requests.save(request(other));
         pool.approve();

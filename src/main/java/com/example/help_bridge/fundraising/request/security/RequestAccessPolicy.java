@@ -6,7 +6,8 @@ import com.example.help_bridge.fundraising.request.dto.request.RequestDto.Reques
 import com.example.help_bridge.fundraising.request.entity.RequestStatus;
 import com.example.help_bridge.fundraising.request.exception.InvalidRequestStateException;
 import com.example.help_bridge.fundraising.user.repository.UserRepository;
-import com.example.help_bridge.users.fundrepresentative.repository.FundRepresentativeRepository;
+import com.example.help_bridge.fundraising.fund.repository.FundRepository;
+import com.example.help_bridge.fundraising.fund.spi.FundRepresentativeDirectory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -19,11 +20,13 @@ import java.util.Objects;
 @Component
 public class RequestAccessPolicy {
     private final UserRepository users;
-    private final FundRepresentativeRepository representatives;
+    private final FundRepresentativeDirectory representatives;
+    private final FundRepository funds;
 
-    public RequestAccessPolicy(UserRepository users, FundRepresentativeRepository representatives) {
+    public RequestAccessPolicy(UserRepository users, FundRepresentativeDirectory representatives, FundRepository funds) {
         this.users = users;
         this.representatives = representatives;
+        this.funds = funds;
     }
 
     @Transactional(readOnly = true)
@@ -36,12 +39,13 @@ public class RequestAccessPolicy {
         String name = auth.getName();
         String email = name.substring(name.indexOf(':') + 1);
         if (hasRole(auth, "APPLICANT")) {
-            Long id = users.findByEmail(email).orElseThrow(RequestAccessPolicy::denied).getId();
+            Long id = users.findByEmailIgnoreCase(email).orElseThrow(RequestAccessPolicy::denied).getId();
             return new Viewer("APPLICANT", id, null);
         }
         if (hasRole(auth, "FUND_REPRESENTATIVE")) {
-            var rep = representatives.findByEmailIgnoreCase(email).orElseThrow(RequestAccessPolicy::denied);
-            return new Viewer("FUND_REPRESENTATIVE", null, rep.getFund().getId(), rep.getFund().getStatus());
+            Long fundId = representatives.findFundIdByEmail(email).orElseThrow(RequestAccessPolicy::denied);
+            var fund = funds.findById(fundId).orElseThrow(RequestAccessPolicy::denied);
+            return new Viewer("FUND_REPRESENTATIVE", null, fund.getId(), fund.getStatus());
         }
         throw denied();
     }
@@ -68,6 +72,24 @@ public class RequestAccessPolicy {
                 throw new InvalidRequestStateException(
                         "Request is no longer pending verification");
             }
+        }
+
+        /** Someone who works for a fund (its approved representative) or the platform's administrator. */
+        public void requireFundView(Long fundId) {
+            if (isAdmin()) return;
+            requireApprovedRepresentative(fundId);
+        }
+
+        /** A representative of exactly this fund, and only once an administrator has approved the fund. */
+        public void requireApprovedRepresentative(Long fundId) {
+            if (!(isRepresentative() && fundId != null && Objects.equals(this.fundId, fundId)
+                    && fundStatus == FundStatus.APPROVED)) {
+                throw denied();
+            }
+        }
+
+        public boolean isApprovedRepresentative() {
+            return isRepresentative() && fundId != null && fundStatus == FundStatus.APPROVED;
         }
 
         public void requireBookingFund(Long requestedFundId) {
@@ -98,7 +120,7 @@ public class RequestAccessPolicy {
 
         private boolean canRead(Long ownerId, RequestStatus status, Long bookedFundId) {
             return isAdmin() || ownsUser(ownerId)
-                    || (isRepresentative() && (status == RequestStatus.NEW
+                    || (isRepresentative() && ((status == RequestStatus.NEW && fundStatus == FundStatus.APPROVED)
                     || (fundId != null && Objects.equals(fundId, bookedFundId))));
         }
 
@@ -119,7 +141,8 @@ public class RequestAccessPolicy {
         }
 
         public void requireSharedPool() {
-            if (!isAdmin() && !isRepresentative()) throw denied();
+            if (isAdmin()) return;
+            if (!isRepresentative() || fundStatus != FundStatus.APPROVED) throw denied();
         }
 
         public Permissions permissions(Request request) {

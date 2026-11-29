@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Реєстрація заявника')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('register')}"></nav>
+<main id="main-content" tabindex="-1">
+    <header th:replace="~{fragments/layout :: pageHeader('Реєстрація заявника', 'Створіть обліковий запис, щоб подавати заявки на допомогу. Роль обирається під час входу.', ~{})}"></header>
+    <form class="card narrow" data-submit-once th:object="${form}" method="post" th:action="@{/register/applicant}">
+        <p class="alert alert-error" role="alert" th:if="${#fields.hasErrors('*')}">Реєстрацію не завершено. Перевірте помилки нижче.</p>
+        <div class="field">
+            <label for="firstName">Ім’я</label>
+            <input id="firstName" type="text" th:field="*{firstName}" required autocomplete="given-name" maxlength="50" th:errorclass="field-invalid" aria-describedby="firstName-error" th:attr="aria-invalid=${#fields.hasErrors('firstName')}">
+            <span id="firstName-error" class="field-error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></span>
+        </div>
+        <div class="field">
+            <label for="lastName">Прізвище</label>
+            <input id="lastName" type="text" th:field="*{lastName}" required autocomplete="family-name" maxlength="50" th:errorclass="field-invalid" aria-describedby="lastName-error" th:attr="aria-invalid=${#fields.hasErrors('lastName')}">
+            <span id="lastName-error" class="field-error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></span>
+        </div>
+        <div class="field">
+            <label for="email">Email</label>
+            <input id="email" type="email" th:field="*{email}" required autocomplete="email" maxlength="100" th:errorclass="field-invalid" aria-describedby="email-error" th:attr="aria-invalid=${#fields.hasErrors('email')}">
+            <span id="email-error" class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+        </div>
+        <div class="field">
+            <label for="phone">Телефон</label>
+            <input id="phone" type="tel" th:field="*{phone}" required autocomplete="tel" maxlength="13" pattern="\+380[0-9]{9}" placeholder="+380XXXXXXXXX" th:errorclass="field-invalid" aria-describedby="phone-error" th:attr="aria-invalid=${#fields.hasErrors('phone')}">
+            <span id="phone-error" class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+        </div>
+        <div class="field">
+            <label for="password">Пароль</label>
+            <input id="password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required aria-describedby="password-hint password-error" th:attr="aria-invalid=${#fields.hasErrors('password')}" th:classappend="${#fields.hasErrors('password') ? 'field-invalid' : ''}">
+            <span id="password-hint" class="field-hint">Від 8 до 72 символів. Після помилки введіть пароль повторно.</span>
+            <span id="password-error" class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn">Зареєструватися</button>
+            <a class="btn btn-secondary" th:href="@{/login}">Скасувати</a>
+        </div>
+        <p data-submit-status class="field-hint" role="status" hidden>Надсилаємо дані…</p>
+    </form>
+</main>
+</body>
+</html>

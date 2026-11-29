@@ -208,7 +208,7 @@ class WebLoginTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("page-header")));
         var applicant = new com.example.help_bridge.fundraising.user.entity.User();
         org.springframework.test.util.ReflectionTestUtils.setField(applicant, "id", 1L);
-        when(userRepository.findByEmail("applicant@test.com")).thenReturn(java.util.Optional.of(applicant));
+        when(userRepository.findByEmailIgnoreCase("applicant@test.com")).thenReturn(java.util.Optional.of(applicant));
         mvc.perform(get("/requests").with(user("APPLICANT:applicant@test.com").roles("APPLICANT")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Мої заявки на допомогу")))
@@ -230,7 +230,7 @@ class WebLoginTest {
         mvc.perform(get("/home").with(user("representative").roles("FUND_REPRESENTATIVE")))
                 .andExpect(status().isOk()).andExpect(view().name("home"));
         mvc.perform(get("/home").with(user("admin").roles("SYSTEM_ADMIN")))
-                .andExpect(status().isOk()).andExpect(view().name("home"));
+                .andExpect(redirectedUrl("/admin"));
         mvc.perform(get("/home").with(user("volunteer").roles("VOLUNTEER")))
                 .andExpect(status().isOk()).andExpect(view().name("home"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/my/assignments\"")));

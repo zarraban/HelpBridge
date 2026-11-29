@@ -37,21 +37,22 @@ public class AppUserDetailsService implements UserDetailsService {
 
         return switch (accountType) {
             case FUND_REPRESENTATIVE -> fundRepresentativeRepository.findByEmailIgnoreCase(email)
-                    .map(rep -> toUserDetails(principalName, rep.getPasswordHash(), accountType, true))
+                    .map(rep -> toUserDetails(principalName, rep.getPasswordHash(), accountType, !rep.isBlocked(), rep.isEmailVerified()))
                     .orElseThrow(AppUserDetailsService::accountNotFound);
             case VOLUNTEER -> volunteerRepository.findByEmail(email.toLowerCase())
-                    .map(volunteer -> toUserDetails(principalName, volunteer.getPasswordHash(), accountType, volunteer.isActive()))
+                    .map(volunteer -> toUserDetails(principalName, volunteer.getPasswordHash(), accountType, volunteer.isActive() && !volunteer.isBlocked(), true))
                     .orElseThrow(AppUserDetailsService::accountNotFound);
             case SYSTEM_ADMIN -> adminRepository.findByEmail(email)
-                    .map(admin -> toUserDetails(principalName, admin.getPasswordHash(), accountType, true))
+                    .map(admin -> toUserDetails(principalName, admin.getPasswordHash(), accountType, true, true))
                     .orElseThrow(AppUserDetailsService::accountNotFound);
-            case APPLICANT -> userRepository.findByEmail(email)
-                    .map(user -> toUserDetails(principalName, user.getPasswordHash(), accountType, true))
+            case APPLICANT -> userRepository.findByEmailIgnoreCase(email)
+                    .map(user -> toUserDetails(principalName, user.getPasswordHash(), accountType, !user.isBlocked(), user.isEmailVerified()))
                     .orElseThrow(AppUserDetailsService::accountNotFound);
         };
     }
 
-    private static UserDetails toUserDetails(String username, String passwordHash, AccountType accountType, boolean enabled) {
+    private static UserDetails toUserDetails(String username, String passwordHash, AccountType accountType, boolean enabled,
+                                          boolean emailVerified) {
         if (passwordHash == null) {
             throw accountNotFound();
         }
@@ -59,6 +60,8 @@ public class AppUserDetailsService implements UserDetailsService {
                 .password(passwordHash)
                 .roles(accountType.name())
                 .disabled(!enabled)
+                // An unconfirmed e-mail locks the account until the confirmation link is used.
+                .accountLocked(!emailVerified)
                 .build();
     }
 

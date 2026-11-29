@@ -27,6 +27,16 @@ public interface FundraiserRepository extends JpaRepository<Fundraiser, Long> {
     Page<Fundraiser> findAllByFundId(
             @Param("fundId") Long fundId, Pageable pageable);
 
+    @Query("""
+            SELECT COUNT(f) FROM Fundraiser f
+            WHERE f.status = com.example.help_bridge.fundraising.fundraiser.entity.FundraiserStatus.CLOSED
+              AND f.closedAt >= :from AND f.closedAt < :to
+              AND f.requestId IN (SELECT r.id FROM Request r WHERE r.fund.id = :fundId)
+            """)
+    long countClosedByFundBetween(@Param("fundId") Long fundId,
+                                  @Param("from") LocalDateTime from,
+                                  @Param("to") LocalDateTime to);
+
     Optional<Fundraiser> findFirstByRequestIdOrderByIdAsc(Long requestId);
 
     boolean existsByRequestId(Long requestId);

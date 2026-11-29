@@ -36,13 +36,14 @@ class FundraiserServiceAccessTest {
     @BeforeEach
     void setUp() {
         var access = new FundraiserAccessPolicy(identity, volunteers, assignments, requests);
-        service = new FundraiserServiceImpl(fundraisers, events, access);
+        service = new FundraiserServiceImpl(fundraisers, events, access,
+                new com.example.help_bridge.fundraising.fundraiser.service.impl.FundraiserCloser(fundraisers, events));
         evidenceService = new EvidenceServiceImpl(evidences, fundraisers, List.of(), access);
         fundraiser = new Fundraiser();
         fundraiser.setId(1L);
         fundraiser.setRequestId(10L);
         fundraiser.setStatus(FundraiserStatus.IN_PROGRESS);
-        when(identity.currentViewer()).thenReturn(new RequestAccessPolicy.Viewer("FUND_REPRESENTATIVE", null, 2L));
+        when(identity.currentViewer()).thenReturn(new RequestAccessPolicy.Viewer("FUND_REPRESENTATIVE", null, 2L, com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED));
     }
 
     @Test

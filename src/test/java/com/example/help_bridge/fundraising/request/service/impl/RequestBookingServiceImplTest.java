@@ -9,7 +9,7 @@ import com.example.help_bridge.fundraising.request.entity.AssistanceType;
 import com.example.help_bridge.fundraising.request.entity.Request;
 import com.example.help_bridge.fundraising.request.entity.RequestStatus;
 import com.example.help_bridge.fundraising.request.event.RequestBookedEvent;
-import com.example.help_bridge.fundraising.request.exception.FundNotApprovedException;
+import com.example.help_bridge.fundraising.request.exception.FundNotApprovedForBookingException;
 import com.example.help_bridge.fundraising.request.exception.InvalidRequestStateException;
 import com.example.help_bridge.fundraising.request.exception.RequestNotFoundException;
 import com.example.help_bridge.fundraising.request.repository.RequestRepository;
@@ -105,7 +105,7 @@ class RequestBookingServiceImplTest {
         when(fundRepository.findById(2L)).thenReturn(Optional.of(fundWithStatus(status)));
 
         assertThatThrownBy(() -> bookingService.bookRequest(1L, 2L))
-                .isInstanceOf(FundNotApprovedException.class);
+                .isInstanceOf(FundNotApprovedForBookingException.class);
 
         assertThat(request.getStatus()).isEqualTo(RequestStatus.NEW);
         assertThat(request.getFund()).isNull();

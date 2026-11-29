@@ -7,8 +7,7 @@ import com.example.help_bridge.fundraising.fundraiser.exception.InvalidAssignmen
 import com.example.help_bridge.fundraising.fundraiser.service.FundraiserAssignmentService;
 import com.example.help_bridge.fundraising.fundraiser.service.FundraiserService;
 import com.example.help_bridge.fundraising.request.service.RequestService;
-import com.example.help_bridge.users.volunteer.service.VolunteerService;
-import com.example.help_bridge.users.volunteer.exception.VolunteerNotFoundException;
+import com.example.help_bridge.fundraising.fundraiser.spi.FundTeam;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,17 +19,16 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.stream.Collectors;
 import java.util.List;
-import com.example.help_bridge.users.volunteer.dto.response.VolunteerResponse;
 
 @Controller
 @RequestMapping("/fundraisers/{fundraiserId}/assignments")
-@PreAuthorize("hasAnyRole('SYSTEM_ADMIN', 'FUND_REPRESENTATIVE')")
+@PreAuthorize("hasRole('FUND_REPRESENTATIVE')")
 @RequiredArgsConstructor
 public class FundraiserAssignmentWebController {
     private final FundraiserService fundraisers;
     private final FundraiserAssignmentService assignments;
     private final RequestService requests;
-    private final VolunteerService volunteers;
+    private final FundTeam volunteers;
 
     @GetMapping("/new")
     public String form(@PathVariable Long fundraiserId, Model model) {
@@ -55,7 +53,7 @@ public class FundraiserAssignmentWebController {
         }
         try {
             assignments.assignVolunteerToFund(fundraiserId, new AssignVolunteerRequest(form.volunteerId()));
-        } catch (InvalidAssignmentStateException | VolunteerNotFoundException exception) {
+        } catch (InvalidAssignmentStateException | com.example.help_bridge.fundraising.fundraiser.exception.VolunteerNotAvailableException exception) {
             response.setStatus(HttpServletResponse.SC_CONFLICT);
             errors.reject("assignment.conflict", "Призначення не виконано: волонтер уже призначений, став неактивним або збір закрито. Перевірте актуальні дані.");
             prepare(fundraiserId, model);
@@ -65,14 +63,14 @@ public class FundraiserAssignmentWebController {
         return "redirect:/fundraisers/" + fundraiserId + "#assignments";
     }
 
-    private List<VolunteerResponse> prepare(Long id, Model model) {
+    private List<FundTeam.Member> prepare(Long id, Model model) {
         var fundraiser = fundraisers.getFundraiserById(id);
         var history = assignments.getFundraiserAssignments(id);
         var activeIds = history.stream().filter(a -> a.status() == AssignmentStatus.ACTIVE)
                 .map(a -> a.volunteerId()).collect(Collectors.toSet());
         Long fundId = fundraiser.requestId() == null ? null : requests.getRequestById(fundraiser.requestId()).fundId();
-        var available = fundId == null ? List.<VolunteerResponse>of()
-                : volunteers.getFundVolunteers(fundId).stream().filter(v -> !activeIds.contains(v.id())).toList();
+        var available = fundId == null ? List.<FundTeam.Member>of()
+                : volunteers.activeMembers(fundId).stream().filter(v -> !activeIds.contains(v.id())).toList();
         model.addAttribute("fundraiser", fundraiser);
         model.addAttribute("availableVolunteers", available);
         model.addAttribute("closed", fundraiser.status() == FundraiserStatus.CLOSED);

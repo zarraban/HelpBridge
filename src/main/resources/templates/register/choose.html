@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Реєстрація')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('register')}"></nav>
+<main id="main-content" tabindex="-1">
+    <header th:replace="~{fragments/layout :: pageHeader('Реєстрація', 'Оберіть, як ви хочете користуватися HelpBridge.', ~{})}"></header>
+    <section class="card narrow">
+        <h2>Мені потрібна допомога</h2>
+        <p class="muted">Ім’я, email, телефон і пароль. Після реєстрації ви зможете подавати заявки.</p>
+        <div class="form-actions"><a class="btn" th:href="@{/register/applicant}">Я заявник</a></div>
+    </section>
+    <section class="card narrow">
+        <h2>Я представляю фонд</h2>
+        <p class="muted">Подайте заявку на реєстрацію фонду. Адміністратор перевірить дані та схвалить фонд.</p>
+        <div class="form-actions"><a class="btn" th:href="@{/register/fund}">Я представник фонду</a></div>
+    </section>
+    <p class="field-hint">Уже маєте обліковий запис? <a th:href="@{/login}">Увійти</a></p>
+</main>
+</body>
+</html>

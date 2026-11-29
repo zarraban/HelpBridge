@@ -143,7 +143,7 @@ class UsersAuthE2EIT {
 
     @ParameterizedTest
     @CsvSource({
-            "SYSTEM_ADMIN,200",
+            "SYSTEM_ADMIN,403",
             "FUND_REPRESENTATIVE,200",
             "VOLUNTEER,403",
             "APPLICANT,403"

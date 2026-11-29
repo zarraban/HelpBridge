@@ -1,7 +1,7 @@
 package com.example.help_bridge.fundraising.fundraiser.service.impl;
 
 import com.example.help_bridge.common.audit.AuditAction;
-import com.example.help_bridge.users.volunteer.security.VolunteerAccessPolicy;
+import com.example.help_bridge.fundraising.fundraiser.spi.VolunteerAccess;
 import com.example.help_bridge.fundraising.fundraiser.security.FundraiserAccessPolicy;
 
 import com.example.help_bridge.fundraising.fundraiser.dto.request.AssignVolunteerRequest;
@@ -37,10 +37,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class FundraiserAssignmentServiceImpl implements FundraiserAssignmentService {
 
     private final FundraiserAssignmentRepository assignmentJpaRepository;
-    private final FundraiserRepository FundraiserRepository;
+    private final FundraiserRepository fundraiserRepository;
     private final VolunteerDirectory volunteerDirectory;
     private final FundraiserAccessPolicy access;
-    private final VolunteerAccessPolicy volunteerAccess;
+    private final VolunteerAccess volunteerAccess;
+    private final FundraiserCloser closer;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     @Override
     @AuditAction("ASSIGNMENT_COMPLETED")
@@ -59,10 +61,14 @@ public class FundraiserAssignmentServiceImpl implements FundraiserAssignmentServ
         assignment.setFinishedAt(LocalDateTime.now());
         assignmentJpaRepository.save(assignment);
 
-        Fundraiser fundraiser = FundraiserRepository.findById(assignment.getFundraiserId())
+        Fundraiser fundraiser = fundraiserRepository.findById(assignment.getFundraiserId())
                 .orElseThrow(() -> new FundraiserNotFoundException("Fundraiser with the specified ID was not found"));
 
         int evidenceCount = fundraiser.getEvidences() == null ? 0 : fundraiser.getEvidences().size();
+        // Completing the work with evidence attached closes the fundraiser (and its request) as well.
+        if (FundraiserCloser.hasEvidence(fundraiser) && fundraiser.getStatus() != FundraiserStatus.CLOSED) {
+            closer.close(fundraiser);
+        }
 
         return new CompleteAssignmentResponse(
                 assignment.getId(), 
@@ -89,6 +95,7 @@ public class FundraiserAssignmentServiceImpl implements FundraiserAssignmentServ
 
         assignment.setStatus(AssignmentStatus.RETURNED);
         assignment.setReturnReason(request.returnReason());
+        assignment.setShortfallAmount(request.shortfallAmount());
         assignment.setFinishedAt(LocalDateTime.now());
         assignmentJpaRepository.save(assignment);
 
@@ -103,18 +110,19 @@ public class FundraiserAssignmentServiceImpl implements FundraiserAssignmentServ
                 assignment.getFundraiserId(),
                 assignment.getStatus(), 
                 assignment.getFinishedAt(),
-                assignment.getReturnReason()
+                assignment.getReturnReason(),
+                assignment.getShortfallAmount()
         );
     }
 
     @Override
     @AuditAction("VOLUNTEER_ASSIGNED_TO_FUNDRAISER")
     public AssignVolunteerResponse assignVolunteerToFund(Long fundraiserId, AssignVolunteerRequest request) {
-        Fundraiser fundraiser = FundraiserRepository.findById(fundraiserId)
+        Fundraiser fundraiser = fundraiserRepository.findById(fundraiserId)
                 .orElseThrow(() -> new FundraiserNotFoundException("Fundraiser with the specified ID was not found"));
 
-        access.requireAccess(fundraiser);
-        if (fundraiser.getStatus() == FundraiserStatus.CLOSED) {
+        access.requireAssign(fundraiser);
+        if (fundraiser.getStatus() == FundraiserStatus.CLOSED || fundraiser.getStatus() == FundraiserStatus.CANCELLED) {
             throw new InvalidAssignmentStateException("Cannot assign a volunteer to a closed fundraiser");
         }
         volunteerDirectory.requireActiveVolunteer(request.volunteerId());
@@ -136,6 +144,8 @@ public class FundraiserAssignmentServiceImpl implements FundraiserAssignmentServ
         if (fundraiser.getStatus() == FundraiserStatus.PENDING_ASSIGNMENT) {
             fundraiser.setStatus(FundraiserStatus.IN_PROGRESS);
         }
+        events.publishEvent(new com.example.help_bridge.fundraising.fundraiser.event.VolunteerAssignedEvent(
+                saved.getId(), fundraiserId, request.volunteerId()));
 
         return new AssignVolunteerResponse(
                 saved.getId(), 
@@ -148,7 +158,7 @@ public class FundraiserAssignmentServiceImpl implements FundraiserAssignmentServ
     @Override
     @Transactional(readOnly = true)
     public List<FundraiserAssignmentResponse> getFundraiserAssignments(Long fundraiserId) {
-        var fundraiser = FundraiserRepository.findById(fundraiserId)
+        var fundraiser = fundraiserRepository.findById(fundraiserId)
                 .orElseThrow(() -> new FundraiserNotFoundException("Fundraiser not found"));
         access.requireAccess(fundraiser);
         return assignmentJpaRepository.findByFundraiserId(fundraiserId).stream()
@@ -176,7 +186,8 @@ public class FundraiserAssignmentServiceImpl implements FundraiserAssignmentServ
                 a.getFundraiserId(),
                 a.getFundraiserId() == null ? null : "Збір №" + a.getFundraiserId(),
                 a.getFundraiser() == null ? null : a.getFundraiser().getStatus(),
-                a.getClosingComment()
+                a.getClosingComment(),
+                a.getShortfallAmount()
         );
     }
 }

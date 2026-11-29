@@ -22,6 +22,28 @@
 
     <h2 sec:authorize="hasRole('SYSTEM_ADMIN')">Спільний пул</h2>
 
+    <form class="card form-card" method="get" th:action="@{/requests}" th:unless="${ownRequests}" aria-label="Пошук і фільтри пулу">
+        <div class="field">
+            <label for="q">Пошук</label>
+            <input id="q" name="q" type="search" th:value="${q}" maxlength="100" placeholder="Установа або опис потреби">
+        </div>
+        <div class="field">
+            <label for="type">Тип допомоги</label>
+            <select id="type" name="type">
+                <option value="">Усі типи</option>
+                <option th:each="t : ${assistanceTypes}" th:value="${t.key}" th:text="${t.value}" th:selected="${t.key == type}"></option>
+            </select>
+        </div>
+        <div class="field">
+            <label><input type="checkbox" name="hot" value="true" th:checked="${hotOnly}"> Лише прострочені («гарячі»)</label>
+        </div>
+        <div class="form-actions">
+            <button class="btn" type="submit">Знайти</button>
+            <a class="btn btn-secondary" th:href="@{/requests}">Скинути</a>
+        </div>
+        <p class="field-hint" role="status" th:text="|Знайдено заявок: ${totalCount}|"></p>
+    </form>
+
     <th:block th:if="${#lists.isEmpty(requests)}">
         <section th:replace="~{fragments/layout :: emptyState(${ownRequests ? 'Ви ще не подавали заявок' : 'Спільний пул поки порожній'}, ${ownRequests ? 'Подайте першу заявку на допомогу. Після перевірки її зможуть взяти в роботу фонди.' : 'Тут з’являться перевірені заявки, доступні для бронювання фондом.'}, ~{::emptyRequestActions})}">
             <th:block th:fragment="emptyRequestActions">
@@ -62,6 +84,11 @@
         </tbody>
     </table>
     </div>
+    <nav class="pager" aria-label="Сторінки" th:if="${!ownRequests and totalPages > 1}">
+        <a class="btn btn-secondary" th:if="${page > 1}" th:href="@{/requests(q=${q},type=${type},hot=${hotOnly},page=${page - 1})}">← Назад</a>
+        <span th:text="|Сторінка ${page} з ${totalPages}|"></span>
+        <a class="btn btn-secondary" th:if="${page < totalPages}" th:href="@{/requests(q=${q},type=${type},hot=${hotOnly},page=${page + 1})}">Далі →</a>
+    </nav>
 
     <section id="verification" sec:authorize="hasRole('SYSTEM_ADMIN')" th:if="${pendingRequests != null}">
         <h2>Очікують підтвердження</h2>

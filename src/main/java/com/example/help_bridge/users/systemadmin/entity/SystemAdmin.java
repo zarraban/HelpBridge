@@ -1,6 +1,6 @@
 package com.example.help_bridge.users.systemadmin.entity;
 
-import com.example.help_bridge.fundraising.verification.entity.VerificationAct;
+import com.example.help_bridge.users.verification.entity.VerificationAct;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;

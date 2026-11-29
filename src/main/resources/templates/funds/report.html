@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Звіт фонду')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('report')}"></nav>
+<main id="main-content" class="container">
+    <header th:replace="~{fragments/layout :: pageHeader('Звіт фонду', 'Закриті збори та рейтинг волонтерів за обраний період.', ~{})}"></header>
+    <form class="card form-card" method="get" th:action="@{/funds/{id}/report(id=${fundId})}" th:object="${form}">
+        <input type="hidden" name="show" value="true">
+        <div class="field">
+            <label for="from">З дати</label>
+            <input type="date" th:field="*{from}" th:max="${today}" required>
+            <p class="field-error" th:errors="*{from}"></p>
+        </div>
+        <div class="field">
+            <label for="to">До дати</label>
+            <input type="date" th:field="*{to}" th:max="${today}" required>
+            <p class="field-error" th:errors="*{to}"></p>
+        </div>
+        <p class="field-error" role="alert" th:if="${#fields.hasErrors('periodValid')}">Початкова дата має бути не пізнішою за кінцеву.</p>
+        <div class="form-actions"><button class="btn" type="submit">Показати</button></div>
+    </form>
+    <section class="card" th:if="${report != null}" aria-live="polite">
+        <h2 th:text="|${report.fundName()}: ${#temporals.format(report.from(), 'dd.MM.yyyy')} – ${#temporals.format(report.to(), 'dd.MM.yyyy')}|"></h2>
+        <p>Закрито зборів: <strong id="fund-closed-count" th:text="${report.closedFundraisersCount()}"></strong></p>
+        <h3>Рейтинг волонтерів</h3>
+        <p class="muted" th:if="${#lists.isEmpty(report.ranking())}">У фонді поки немає активних волонтерів.</p>
+        <table class="table" th:unless="${#lists.isEmpty(report.ranking())}">
+            <thead><tr><th scope="col">Місце</th><th scope="col">Волонтер</th><th scope="col">Закритих зборів</th></tr></thead>
+            <tbody>
+            <tr th:each="row : ${report.ranking()}">
+                <td th:text="${row.place()}"></td>
+                <td><a th:href="@{/funds/{f}/report/volunteers/{v}(f=${fundId},v=${row.volunteerId()},from=${report.from()},to=${report.to()})}" th:text="${row.name()}"></a> <span class="muted" th:unless="${row.active()}">(неактивний)</span></td>
+                <td th:text="${row.closedFundraisersCount()}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

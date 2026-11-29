@@ -7,7 +7,19 @@
 <main id="main-content" class="container">
     <header th:replace="~{fragments/layout :: pageHeader('Фонди', null, null)}"></header>
     <th:block th:replace="~{fragments/layout :: messages}"></th:block>
-    <div class="form-actions"><a class="btn" th:href="@{/funds/new}">Додати фонд</a></div>
+    <div class="form-actions"><a class="btn" th:href="@{/funds/new}">Додати фонд</a>
+        <a class="btn btn-secondary" th:href="@{/funds(status=PENDING_APPROVAL)}" th:text="|На розгляді: ${pendingCount}|"></a></div>
+    <form class="card form-card" method="get" th:action="@{/funds}" aria-label="Фільтри фондів">
+        <div class="field"><label for="q">Пошук</label>
+            <input id="q" name="q" type="search" th:value="${q}" maxlength="100" placeholder="Назва або ЄДРПОУ"></div>
+        <div class="field"><label for="status">Статус</label>
+            <select id="status" name="status">
+                <option value="">Усі</option>
+                <option th:each="s : ${statuses}" th:value="${s}" th:text="#{fund.status.__${s}__}" th:selected="${s == status}"></option>
+            </select></div>
+        <div class="form-actions"><button class="btn" type="submit">Показати</button>
+            <a class="btn btn-secondary" th:href="@{/funds}">Скинути</a></div>
+    </form>
     <section class="card empty-state" th:if="${funds.isEmpty()}"><p>Фондів поки немає.</p></section>
     <div class="table-wrap" th:unless="${funds.isEmpty()}">
         <table class="data-table">

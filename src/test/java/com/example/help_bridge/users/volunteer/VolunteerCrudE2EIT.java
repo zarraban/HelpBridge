@@ -31,7 +31,7 @@ import static org.awaitility.Awaitility.await;
 @E2ETest
 class VolunteerCrudE2EIT {
 
-    private static final String ADMIN = "admin@vol.test";
+    private static final String ADMIN = "rep@vol.test";
 
     @Autowired RestTestClient client;
     @Autowired PasswordEncoder encoder;
@@ -50,9 +50,10 @@ class VolunteerCrudE2EIT {
     @BeforeEach
     void setUp() {
         fx = new UsersFixtures(client, encoder, funds, admins, representatives, volunteers, applicants);
-        fx.admin(ADMIN);
-        token = fx.login(AccountType.SYSTEM_ADMIN, ADMIN);
         fund = fx.fund();
+        // Volunteers are managed by the representative of their own (approved) fund, not by an administrator.
+        fx.representative(fund, ADMIN);
+        token = fx.login(AccountType.FUND_REPRESENTATIVE, ADMIN);
         base = "/api/funds/" + fund.getId() + "/volunteers";
     }
 
@@ -136,9 +137,9 @@ class VolunteerCrudE2EIT {
     }
 
     @Test
-    void register_inUnknownFund_returns404() {
+    void register_inAFundThatIsNotTheRepresentativesOwn_returns403() {
         fx.send(HttpMethod.POST, "/api/funds/999999/volunteers", token, request("andrii@vol.test", "+380671112233"))
-                .expectStatus().isNotFound();
+                .expectStatus().isForbidden();
 
         assertThat(volunteers.count()).isZero();
     }

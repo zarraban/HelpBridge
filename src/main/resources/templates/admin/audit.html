@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Журнал дій')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('audit')}"></nav>
+<main id="main-content" class="container">
+    <header th:replace="~{fragments/layout :: pageHeader('Журнал дій', 'Хто, що і коли робив у системі. Лише для читання; паролі й токени приховано.', ~{})}"></header>
+    <form class="card form-card" method="get" th:action="@{/admin/audit}" aria-label="Фільтри журналу">
+        <div class="field">
+            <label for="action">Дія</label>
+            <select id="action" name="action">
+                <option value="">Усі дії</option>
+                <option th:each="a : ${actions}" th:value="${a}" th:text="${a}" th:selected="${a == action}"></option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="username">Користувач</label>
+            <input id="username" name="username" type="search" th:value="${username}" maxlength="100" placeholder="Частина email">
+        </div>
+        <div class="field"><label><input type="checkbox" name="failedOnly" value="true" th:checked="${failedOnly}"> Лише невдалі операції</label></div>
+        <div class="form-actions">
+            <button class="btn" type="submit">Показати</button>
+            <a class="btn btn-secondary" th:href="@{/admin/audit}">Скинути</a>
+        </div>
+        <p class="field-hint" role="status" th:text="|Записів: ${totalCount}|"></p>
+    </form>
+    <p class="muted" th:if="${#lists.isEmpty(entries)}">Записів за цими умовами немає.</p>
+    <div class="table-container" th:unless="${#lists.isEmpty(entries)}" role="region" aria-label="Журнал дій" tabindex="0">
+        <table class="table">
+            <thead><tr><th scope="col">Час</th><th scope="col">Дія</th><th scope="col">Користувач</th><th scope="col">Результат</th><th scope="col">Деталі</th></tr></thead>
+            <tbody>
+            <tr th:each="e : ${entries}">
+                <td th:text="${#temporals.format(e.occurredAt, 'dd.MM.yyyy HH:mm:ss')}"></td>
+                <td th:text="${e.action}"></td>
+                <td th:text="${e.username}"></td>
+                <td><span class="badge badge-success" th:if="${e.successful}">Успішно</span>
+                    <span class="badge badge-warning" th:unless="${e.successful}">Помилка</span></td>
+                <td>
+                    <details>
+                        <summary th:text="${e.methodName}"></summary>
+                        <p th:if="${e.arguments != null}"><strong>Аргументи:</strong> <code th:text="${#strings.abbreviate(e.arguments, 500)}"></code></p>
+                        <p th:if="${e.result != null}"><strong>Результат:</strong> <code th:text="${#strings.abbreviate(e.result, 500)}"></code></p>
+                        <p th:if="${e.exceptionType != null}"><strong>Помилка:</strong> <span th:text="${e.exceptionType + ': ' + e.exceptionMessage}"></span></p>
+                    </details>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav class="pager" aria-label="Сторінки" th:if="${totalPages > 1}">
+        <a class="btn btn-secondary" th:if="${page > 1}" th:href="@{/admin/audit(action=${action},username=${username},failedOnly=${failedOnly},page=${page - 1})}">← Назад</a>
+        <span th:text="|Сторінка ${page} з ${totalPages}|"></span>
+        <a class="btn btn-secondary" th:if="${page < totalPages}" th:href="@{/admin/audit(action=${action},username=${username},failedOnly=${failedOnly},page=${page + 1})}">Далі →</a>
+    </nav>
+</main>
+</body>
+</html>

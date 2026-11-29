@@ -28,6 +28,34 @@ public interface FundraiserAssignmentRepository extends JpaRepository<Fundraiser
     boolean existsByFundraiserIdAndStatus(@Param("fundraiserId") Long fundraiserId,
                                          @Param("status") AssignmentStatus status);
 
+    /** Closed fundraisers per volunteer for one fund and period: rows of [volunteerId, closedCount], best first. */
+    @Query("""
+            SELECT a.volunteerId, COUNT(DISTINCT a.fundraiser.id) FROM FundraiserAssignment a
+            WHERE a.status = com.example.help_bridge.fundraising.fundraiser.entity.AssignmentStatus.COMPLETED
+              AND a.fundraiser.status = com.example.help_bridge.fundraising.fundraiser.entity.FundraiserStatus.CLOSED
+              AND a.finishedAt >= :from AND a.finishedAt < :to
+              AND a.fundraiser.requestId IN (SELECT r.id FROM Request r WHERE r.fund.id = :fundId)
+            GROUP BY a.volunteerId
+            ORDER BY COUNT(DISTINCT a.fundraiser.id) DESC
+            """)
+    List<Object[]> countClosedPerVolunteerByFundBetween(@Param("fundId") Long fundId,
+                                                         @Param("from") LocalDateTime from,
+                                                         @Param("to") LocalDateTime to);
+
+    /** The fundraisers one volunteer closed for one fund in a period, newest first. */
+    @Query("""
+            SELECT DISTINCT f FROM FundraiserAssignment a JOIN a.fundraiser f
+            WHERE a.volunteerId = :volunteerId
+              AND a.status = com.example.help_bridge.fundraising.fundraiser.entity.AssignmentStatus.COMPLETED
+              AND f.status = com.example.help_bridge.fundraising.fundraiser.entity.FundraiserStatus.CLOSED
+              AND a.finishedAt >= :from AND a.finishedAt < :to
+              AND f.requestId IN (SELECT r.id FROM Request r WHERE r.fund.id = :fundId)
+            ORDER BY f.closedAt DESC
+            """)
+    List<com.example.help_bridge.fundraising.fundraiser.entity.Fundraiser> findClosedByVolunteerForFundBetween(
+            @Param("volunteerId") Long volunteerId, @Param("fundId") Long fundId,
+            @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
     boolean existsByVolunteerIdAndStatus(Long volunteerId, AssignmentStatus status);
 
     @Query("""

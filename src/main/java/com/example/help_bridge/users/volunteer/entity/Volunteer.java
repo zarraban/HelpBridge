@@ -53,6 +53,10 @@ public class Volunteer {
     @Column(name = "password_hash")
     private String passwordHash;
 
+    /** Set by an administrator: a blocked volunteer cannot log in, independent of the fund's team membership. */
+    @Column(name = "blocked", nullable = false, columnDefinition = "boolean default false")
+    private boolean blocked = false;
+
     public boolean isActive() {
         return status == VolunteerStatus.ACTIVE;
     }

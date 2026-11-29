@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Профіль')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('profile')}"></nav>
+<main id="main-content" tabindex="-1">
+    <header th:replace="~{fragments/layout :: pageHeader('Мій профіль', ${profile.email()}, ~{})}"></header>
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+
+    <form class="card narrow" data-submit-once th:object="${details}" method="post" th:action="@{/profile/details}">
+        <h2>Особисті дані</h2>
+        <div class="field"><label for="firstName">Ім’я</label>
+            <input id="firstName" type="text" th:field="*{firstName}" maxlength="50" required th:errorclass="field-invalid">
+            <span class="field-error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></span></div>
+        <div class="field"><label for="lastName">Прізвище</label>
+            <input id="lastName" type="text" th:field="*{lastName}" maxlength="50" required th:errorclass="field-invalid">
+            <span class="field-error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></span></div>
+        <div class="field" th:if="${profile.hasPhone()}"><label for="phone">Телефон</label>
+            <input id="phone" type="tel" th:field="*{phone}" maxlength="13" pattern="\+380[0-9]{9}" placeholder="+380XXXXXXXXX" th:errorclass="field-invalid">
+            <span class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span></div>
+        <div class="form-actions"><button type="submit" class="btn">Зберегти</button></div>
+    </form>
+
+    <form class="card narrow" data-submit-once th:object="${passwordForm}" method="post" th:action="@{/profile/password}">
+        <h2>Змінити пароль</h2>
+        <div class="field"><label for="currentPassword">Поточний пароль</label>
+            <input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required>
+            <span class="field-error" th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}"></span></div>
+        <div class="field"><label for="newPassword">Новий пароль</label>
+            <input id="newPassword" name="newPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+            <span class="field-hint">Від 8 до 72 символів.</span>
+            <span class="field-error" th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}"></span></div>
+        <div class="form-actions"><button type="submit" class="btn">Змінити пароль</button></div>
+    </form>
+
+    <form class="card narrow" data-submit-once th:object="${emailForm}" method="post" th:action="@{/profile/email}" th:if="${profile.emailChangeable()}">
+        <h2>Змінити email</h2>
+        <p class="field-hint">На нову адресу надійде лист із посиланням. Доки ви його не відкриєте, увійти не можна, а поточний сеанс завершиться.</p>
+        <div class="field"><label for="newEmail">Нова адреса</label>
+            <input id="newEmail" type="email" th:field="*{newEmail}" maxlength="100" required th:errorclass="field-invalid">
+            <span class="field-error" th:if="${#fields.hasErrors('newEmail')}" th:errors="*{newEmail}"></span></div>
+        <div class="field"><label for="emailPassword">Поточний пароль</label>
+            <input id="emailPassword" name="currentPassword" type="password" autocomplete="current-password" required>
+            <span class="field-error" th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}"></span></div>
+        <div class="form-actions"><button type="submit" class="btn">Змінити email</button></div>
+    </form>
+    <p class="field-hint" th:unless="${profile.emailChangeable()}">Email змінює адміністратор (для адміністратора) або представник вашого фонду (для волонтера).</p>
+</main>
+</body>
+</html>

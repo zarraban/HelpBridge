@@ -115,7 +115,7 @@ class WebAccessTest {
     void applicantOnlyReadsAndCreatesRequestsUnderOwnIdentity() throws Exception {
         var applicant = new com.example.help_bridge.fundraising.user.entity.User();
         org.springframework.test.util.ReflectionTestUtils.setField(applicant, "id", 7L);
-        when(userRepository.findByEmail("applicant@test.com")).thenReturn(java.util.Optional.of(applicant));
+        when(userRepository.findByEmailIgnoreCase("applicant@test.com")).thenReturn(java.util.Optional.of(applicant));
         mvc.perform(get("/requests").with(user("APPLICANT:applicant@test.com").roles("APPLICANT"))
                         .param("userId", "99").param("requesterId", "99"))
                 .andExpect(status().isOk());
@@ -139,7 +139,7 @@ class WebAccessTest {
     void menuOnlyLinksToAllowedSectionsAndPrivatePagesAreNotCached() throws Exception {
         var applicant = new com.example.help_bridge.fundraising.user.entity.User();
         org.springframework.test.util.ReflectionTestUtils.setField(applicant, "id", 7L);
-        when(userRepository.findByEmail("applicant@test.com")).thenReturn(java.util.Optional.of(applicant));
+        when(userRepository.findByEmailIgnoreCase("applicant@test.com")).thenReturn(java.util.Optional.of(applicant));
         for (String role : new String[]{"APPLICANT", "FUND_REPRESENTATIVE", "SYSTEM_ADMIN", "VOLUNTEER"}) {
             String path = role.equals("VOLUNTEER") ? "/home" : "/requests";
             var result = mvc.perform(get(path).with(user("APPLICANT:applicant@test.com").roles(role)))
