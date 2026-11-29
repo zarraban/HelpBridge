@@ -37,7 +37,7 @@ class MobileLayoutE2EIT {
     @MockitoBean com.example.help_bridge.fundraising.fundraiser.service.EvidenceService evidenceService;
     @Autowired MockMvc mvc;
     @MockitoBean com.example.help_bridge.fundraising.fundraiser.service.FundraiserAssignmentService assignments;
-    @MockitoBean com.example.help_bridge.users.volunteer.service.VolunteerService volunteers;
+    @MockitoBean com.example.help_bridge.fundraising.fundraiser.spi.FundTeam volunteers;
     @MockitoBean RequestService requestService;
     @MockitoBean com.example.help_bridge.fundraising.request.service.RequestBookingService bookingService;
     @MockitoBean com.example.help_bridge.fundraising.fund.repository.FundRepository funds;

@@ -29,13 +29,16 @@ class RequestVerificationServiceImplTest {
     @Mock
     private RequestRepository requestRepository;
 
+    @Mock
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
     private RequestVerificationServiceImpl verificationService;
     private Request pendingRequest;
 
     @BeforeEach
     void setUp() {
-        verificationService = new RequestVerificationServiceImpl(requestRepository);
-        pendingRequest = new Request(null, new AssistanceType("MEDICAL", "Лікування", 2), BigDecimal.TEN,
+        verificationService = new RequestVerificationServiceImpl(requestRepository, eventPublisher);
+        pendingRequest = new Request(new com.example.help_bridge.fundraising.user.entity.User("Ivan", "Petrenko", "ivan@test.org", "hash"), new AssistanceType("MEDICAL", "Лікування", 2), BigDecimal.TEN,
                 LocalDate.now().plusDays(5), "s", "n", "inst", "A-1", true);
     }
 
@@ -47,6 +50,8 @@ class RequestVerificationServiceImplTest {
 
         assertThat(pendingRequest.getStatus()).isEqualTo(RequestStatus.NEW);
         verify(requestRepository).save(pendingRequest);
+        verify(eventPublisher).publishEvent(new com.example.help_bridge.fundraising.request.event.RequestStatusChangedEvent(
+                null, "ivan@test.org", "Ivan Petrenko", RequestStatus.NEW, "ok"));
     }
 
     @Test

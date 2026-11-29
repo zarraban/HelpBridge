@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Посилання з листа')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('login')}"></nav>
+<main id="main-content" tabindex="-1">
+    <header th:replace="~{fragments/layout :: pageHeader('Посилання з листа', 'Результат переходу за посиланням.', ~{})}"></header>
+    <section class="card narrow">
+        <th:block th:if="${success}">
+            <p th:replace="~{fragments/layout :: alert('success', 'Email підтверджено. Тепер ви можете увійти.')}"></p>
+            <div class="form-actions"><a class="btn" th:href="@{/login}">Увійти</a></div>
+        </th:block>
+        <th:block th:unless="${success}">
+            <p th:replace="~{fragments/layout :: alert('error', 'Посилання недійсне, застаріло або вже використане.')}"></p>
+            <div class="form-actions">
+                <a class="btn" th:if="${kind == 'verify'}" th:href="@{/resend-verification}">Надіслати лист ще раз</a>
+                <a class="btn" th:if="${kind == 'reset'}" th:href="@{/forgot-password}">Запросити нове посилання</a>
+                <a class="btn btn-secondary" th:href="@{/login}">До входу</a>
+            </div>
+        </th:block>
+    </section>
+</main>
+</body>
+</html>

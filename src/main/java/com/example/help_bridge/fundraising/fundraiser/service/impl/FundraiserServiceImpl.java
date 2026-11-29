@@ -16,8 +16,10 @@ import com.example.help_bridge.fundraising.fundraiser.dto.request.SendMailingReq
 import com.example.help_bridge.fundraising.fundraiser.dto.response.EvidenceResponse;
 import com.example.help_bridge.fundraising.fundraiser.dto.response.FundraiserResponse;
 import com.example.help_bridge.fundraising.fundraiser.dto.response.SendMailingResponse;
+import com.example.help_bridge.fundraising.fundraiser.entity.AssignmentStatus;
 import com.example.help_bridge.fundraising.fundraiser.entity.Fundraiser;
 import com.example.help_bridge.fundraising.fundraiser.entity.FundraiserStatus;
+import com.example.help_bridge.fundraising.fundraiser.event.FundraiserClosedEvent;
 import com.example.help_bridge.fundraising.fundraiser.event.MassMailingRequestedEvent;
 import com.example.help_bridge.fundraising.fundraiser.repository.FundraiserRepository;
 import com.example.help_bridge.fundraising.fundraiser.service.FundraiserService;
@@ -40,14 +42,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class FundraiserServiceImpl implements FundraiserService {
 
-    private final FundraiserRepository FundraiserRepository;
+    private final FundraiserRepository fundraiserRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final FundraiserAccessPolicy access;
+    private final FundraiserCloser closer;
     
 
     @Override
     public FundraiserResponse getFundraiserById(Long id) {
-        Fundraiser fundraiser = FundraiserRepository.findById(id)
+        Fundraiser fundraiser = fundraiserRepository.findById(id)
                 .orElseThrow(() -> new FundraiserNotFoundException("Fundraiser with ID " + id + " not found"));
 
         access.requireView(fundraiser);
@@ -56,9 +59,16 @@ public class FundraiserServiceImpl implements FundraiserService {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<FundraiserResponse> getProgressForApplicant(Long requestId) {
+        access.requireApplicantView(requestId);
+        return fundraiserRepository.findFirstByRequestIdOrderByIdAsc(requestId).map(this::mapToResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<Long> findFundraiserIdByRequestId(Long requestId) {
         access.currentViewer();
-        return FundraiserRepository.findFirstByRequestIdOrderByIdAsc(requestId).map(fundraiser -> {
+        return fundraiserRepository.findFirstByRequestIdOrderByIdAsc(requestId).map(fundraiser -> {
             access.requireAccess(fundraiser);
             return fundraiser.getId();
         });
@@ -88,8 +98,8 @@ public class FundraiserServiceImpl implements FundraiserService {
         var ordering = Sort.by(direction, sortBy).and(
                 Sort.by(direction, "id"));
         var pageable = PageRequest.of(page.intValue() - 1, size.intValue(), ordering);
-        var fundraisers = viewer.isAdmin() ? FundraiserRepository.findAll(pageable)
-                : FundraiserRepository.findAllByFundId(viewer.fundId(), pageable);
+        var fundraisers = viewer.isAdmin() ? fundraiserRepository.findAll(pageable)
+                : fundraiserRepository.findAllByFundId(viewer.fundId(), pageable);
         return fundraisers.map(this::mapToResponse);
     }
 
@@ -100,7 +110,7 @@ public class FundraiserServiceImpl implements FundraiserService {
     @Override
     @AuditAction("DONOR_MAILING_REQUESTED")
     public SendMailingResponse sendMailToDonors(SendMailingRequest request) {
-        var fundraiser = FundraiserRepository.findById(request.fundraiserId())
+        var fundraiser = fundraiserRepository.findById(request.fundraiserId())
                 .orElseThrow(() -> new FundraiserNotFoundException("Fundraiser not found"));
         access.requireAccess(fundraiser);
         eventPublisher.publishEvent(new MassMailingRequestedEvent(
@@ -114,22 +124,12 @@ public class FundraiserServiceImpl implements FundraiserService {
 
     @AuditAction("FUNDRAISER_CLOSED")
     public void closeFundraiser(Long id) {
-        Fundraiser fundraiser = FundraiserRepository.findById(id)
+        Fundraiser fundraiser = fundraiserRepository.findById(id)
                 .orElseThrow(() -> new FundraiserNotFoundException("Fundraiser with ID " + id + " not found"));
 
         access.requireAccess(fundraiser);
 
-        if (fundraiser.getStatus() == FundraiserStatus.CLOSED) {
-            throw new InvalidFundraiserStateException("This fundraiser is already closed!");
-        }
-
-        if (fundraiser.getEvidences() == null || fundraiser.getEvidences().isEmpty()) {
-            throw new InvalidFundraiserStateException("Cannot close a fundraiser without attached evidence!");
-        }
-
-        fundraiser.setStatus(FundraiserStatus.CLOSED);
-        fundraiser.setClosedAt(LocalDateTime.now());
-        FundraiserRepository.save(fundraiser);
+        closer.close(fundraiser);
     }
 
     private FundraiserResponse mapToResponse(Fundraiser fundraiser) {

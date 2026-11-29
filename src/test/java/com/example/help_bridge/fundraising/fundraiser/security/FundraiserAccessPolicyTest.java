@@ -34,14 +34,14 @@ class FundraiserAccessPolicyTest {
 
     @Test
     void representativeCanAccessOwnFundraiser() {
-        when(requestAccess.currentViewer()).thenReturn(new RequestAccessPolicy.Viewer("FUND_REPRESENTATIVE", null, 2L));
+        when(requestAccess.currentViewer()).thenReturn(new RequestAccessPolicy.Viewer("FUND_REPRESENTATIVE", null, 2L, com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED));
         when(requests.existsByIdAndFundId(10L, 2L)).thenReturn(true);
         assertDoesNotThrow(() -> access.requireAccess(fundraiser()));
     }
 
     @Test
     void representativeCannotAccessForeignOrUnbookedRequest() {
-        when(requestAccess.currentViewer()).thenReturn(new RequestAccessPolicy.Viewer("FUND_REPRESENTATIVE", null, 2L));
+        when(requestAccess.currentViewer()).thenReturn(new RequestAccessPolicy.Viewer("FUND_REPRESENTATIVE", null, 2L, com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED));
         assertThrows(AccessDeniedException.class, () -> access.requireAccess(fundraiser()));
     }
 

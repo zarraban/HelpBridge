@@ -41,6 +41,9 @@ public class LoginController {
         if (hasRole(authentication, "APPLICANT")) {
             return "redirect:/requests";
         }
+        if (hasRole(authentication, "SYSTEM_ADMIN")) {
+            return "redirect:/admin";
+        }
         return "home";
     }
 

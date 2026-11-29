@@ -32,8 +32,13 @@ class FundraiserServiceImplTest {
     @Mock
     private com.example.help_bridge.fundraising.fundraiser.security.FundraiserAccessPolicy access;
 
-    @InjectMocks
     private FundraiserServiceImpl fundraiserService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        fundraiserService = new FundraiserServiceImpl(fundraiserRepository, eventPublisher, access,
+                new FundraiserCloser(fundraiserRepository, eventPublisher));
+    }
 
     @Test
     void closeFundraiser_shouldThrowIllegalStateException_whenNoEvidenceAttached() {
@@ -59,6 +64,7 @@ class FundraiserServiceImplTest {
         assertEquals(FundraiserStatus.CLOSED, fundraiser.getStatus());
         assertNotNull(fundraiser.getClosedAt());
         verify(fundraiserRepository).save(fundraiser);
+        verify(eventPublisher).publishEvent(any(com.example.help_bridge.fundraising.fundraiser.event.FundraiserClosedEvent.class));
     }
 
     @Test

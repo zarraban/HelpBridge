@@ -48,6 +48,7 @@ class RoleAuthorizationTest {
 
     private static final Set<AccountType> ADMIN = EnumSet.of(AccountType.SYSTEM_ADMIN);
     private static final Set<AccountType> ADMIN_OR_REP = EnumSet.of(AccountType.SYSTEM_ADMIN, AccountType.FUND_REPRESENTATIVE);
+    private static final Set<AccountType> REP = EnumSet.of(AccountType.FUND_REPRESENTATIVE);
     private static final Set<AccountType> VOLUNTEER_OR_REP = EnumSet.of(AccountType.VOLUNTEER, AccountType.FUND_REPRESENTATIVE);
     private static final Set<AccountType> ADMIN_OR_APPLICANT = EnumSet.of(AccountType.SYSTEM_ADMIN, AccountType.APPLICANT);
     private static final Set<AccountType> REQUEST_READERS = EnumSet.of(AccountType.SYSTEM_ADMIN, AccountType.FUND_REPRESENTATIVE, AccountType.APPLICANT);
@@ -75,8 +76,26 @@ class RoleAuthorizationTest {
                         {"firstName":"New","lastName":"Rep","email":"new.rep@roles.test","phone":"+380501234567","password":"RepPass123!","fundId":9999}""", ADMIN),
                 new Endpoint(HttpMethod.DELETE, "/api/fund-representatives/" + ID, null, ADMIN),
 
-                new Endpoint(HttpMethod.GET, "/api/funds", null, ANY_ACCOUNT),
-                new Endpoint(HttpMethod.GET, "/api/funds/" + ID, null, ANY_ACCOUNT),
+                new Endpoint(HttpMethod.GET, "/api/funds", null, ADMIN),
+                new Endpoint(HttpMethod.GET, "/api/funds/" + ID, null, ADMIN),
+                new Endpoint(HttpMethod.PUT, "/api/funds/" + ID, """
+                        {"fundName":"Changed","registeredAddress":"Kyiv","actualAddress":"Kyiv","phoneNumber":"+380501112233",
+                         "corpEmail":"changed@roles.test","website":"https://changed.test","socialMediaUrls":{}}""", ADMIN),
+                new Endpoint(HttpMethod.PATCH, "/api/funds/" + ID + "/description", """
+                        {"description":"Changed description"}""", ADMIN),
+                new Endpoint(HttpMethod.DELETE, "/api/funds/" + ID + "/representatives/" + ID, null, ADMIN),
+                new Endpoint(HttpMethod.GET, "/api/fund-representatives/" + ID, null, ADMIN),
+                new Endpoint(HttpMethod.GET, "/api/fund-representatives/fund/" + ID, null, ADMIN),
+                new Endpoint(HttpMethod.PUT, "/api/fund-representatives/" + ID, """
+                        {"firstName":"New","lastName":"Rep","email":"taken.over@roles.test","phone":"+380501234567"}""", ADMIN),
+                new Endpoint(HttpMethod.GET, "/api/donors", null, ADMIN),
+                new Endpoint(HttpMethod.GET, "/api/donors/" + ID, null, ADMIN),
+                new Endpoint(HttpMethod.POST, "/api/donors", """
+                        {"fundraiserId":9999,"firstName":"Don","lastName":"Or","email":"donor@roles.test","phone":"+380501234567"}""", ADMIN),
+                new Endpoint(HttpMethod.PATCH, "/api/donors/" + ID, """
+                        {"fundraiserId":9999,"firstName":"Don","lastName":"Or","email":"donor@roles.test","phone":"+380501234567"}""", ADMIN),
+                new Endpoint(HttpMethod.DELETE, "/api/donors/" + ID, null, ADMIN),
+                new Endpoint(HttpMethod.GET, "/api/volunteers/" + ID + "/statistics?from=2026-01-01&to=2026-01-02", null, ADMIN),
                 new Endpoint(HttpMethod.POST, "/api/funds", """
                         {"fundName":"Roles Fund","edrpou":"87654321","bankDetail":"UA00","registeredAddress":"Kyiv","actualAddress":"Kyiv",
                          "phoneNumber":"+380501112233","corpEmail":"fund@roles.test","website":"https://roles.test","socialMediaUrls":{}}""", ADMIN),
@@ -89,17 +108,17 @@ class RoleAuthorizationTest {
                 new Endpoint(HttpMethod.POST, "/api/v1/requests/" + ID + "/fundraiser", """
                         {"fundId":9999}""", ADMIN_OR_REP),
 
-                new Endpoint(HttpMethod.GET, "/api/funds/" + ID + "/volunteers", null, ADMIN_OR_REP),
-                new Endpoint(HttpMethod.GET, "/api/funds/" + ID + "/volunteers/" + ID, null, ADMIN_OR_REP),
+                new Endpoint(HttpMethod.GET, "/api/funds/" + ID + "/volunteers", null, REP),
+                new Endpoint(HttpMethod.GET, "/api/funds/" + ID + "/volunteers/" + ID, null, REP),
                 new Endpoint(HttpMethod.POST, "/api/funds/" + ID + "/volunteers", """
-                        {"firstName":"New","lastName":"Vol","email":"new.vol@roles.test","phone":"+380671112233","password":"VolPass123!"}""", ADMIN_OR_REP),
-                new Endpoint(HttpMethod.DELETE, "/api/funds/" + ID + "/volunteers/" + ID, null, ADMIN_OR_REP),
+                        {"firstName":"New","lastName":"Vol","email":"new.vol@roles.test","phone":"+380671112233","password":"VolPass123!"}""", REP),
+                new Endpoint(HttpMethod.DELETE, "/api/funds/" + ID + "/volunteers/" + ID, null, REP),
 
                 new Endpoint(HttpMethod.POST, "/api/fundraiser/" + ID + "/close", null, ADMIN_OR_REP),
                 new Endpoint(HttpMethod.POST, "/api/fundraiser/mail", """
                         {"fundraiserId":9999,"subjectOfMail":"Subject","message":"Message"}""", ADMIN_OR_REP),
                 new Endpoint(HttpMethod.POST, "/api/fundraisers/" + ID + "/assignments", """
-                        {"volunteerId":9999}""", ADMIN_OR_REP),
+                        {"volunteerId":9999}""", REP),
 
                 new Endpoint(HttpMethod.PATCH, "/api/fundraiser-assignments/" + ID + "/complete", """
                         {"closingComment":"Everything was delivered"}""", VOLUNTEER_OR_REP),
@@ -167,6 +186,7 @@ class RoleAuthorizationTest {
         fund.setPhoneNumber("+380501112233");
         fund.setCorpEmail("seed@fund.test");
         fund.setWebsite("https://seed.test");
+        fund.setStatus(com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED);
         fund = fundRepository.save(fund);
 
         systemAdminRepository.save(new SystemAdmin(ADMIN_EMAIL, "hash", "Ada", "Admin"));
@@ -233,6 +253,47 @@ class RoleAuthorizationTest {
         }
 
         assertThat(problems).as(endpoint.toString()).isEmpty();
+    }
+
+    @Test
+    void representativeManagesOnlyOwnFundAndOwnAccountThroughTheApi() throws Exception {
+        var rep = fundRepresentativeRepository.findByEmailIgnoreCase(REP_EMAIL).orElseThrow();
+        long ownFund = rep.getFund().getId();
+        String token = "Bearer " + tokenFor(AccountType.FUND_REPRESENTATIVE);
+        String foreignAdminId = String.valueOf(systemAdminRepository.findByEmail(ADMIN_EMAIL).orElseThrow().getId());
+
+        mockMvc.perform(request(HttpMethod.GET, "/api/funds/" + ownFund).header("Authorization", token))
+                .andExpect(status().isOk());
+        mockMvc.perform(request(HttpMethod.GET, "/api/funds/" + (ownFund + 1000)).header("Authorization", token))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(request(HttpMethod.GET, "/api/funds").header("Authorization", token))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(request(HttpMethod.GET, "/api/fund-representatives/fund/" + ownFund).header("Authorization", token))
+                .andExpect(status().isOk());
+        mockMvc.perform(request(HttpMethod.GET, "/api/fund-representatives/" + rep.getId()).header("Authorization", token))
+                .andExpect(status().isOk());
+        // Changing the e-mail of someone else's account (the first step of an account takeover) is refused.
+        mockMvc.perform(request(HttpMethod.PUT, "/api/fund-representatives/" + (rep.getId() + 1000))
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"A\",\"lastName\":\"B\",\"email\":\"evil@roles.test\",\"phone\":\"+380501234567\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(request(HttpMethod.PUT, "/api/fund-representatives/" + rep.getId())
+                        .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Rita\",\"lastName\":\"Rep\",\"email\":\"" + REP_EMAIL + "\",\"phone\":\"+380501234567\"}"))
+                .andExpect(status().isOk());
+        assertThat(foreignAdminId).isNotBlank();
+    }
+
+    @Test
+    void volunteerReadsOnlyOwnStatistics() throws Exception {
+        long ownId = volunteerRepository.findByEmail(VOLUNTEER_EMAIL).orElseThrow().getId();
+        String token = "Bearer " + tokenFor(AccountType.VOLUNTEER);
+        String period = "?from=2026-01-01&to=2026-01-02";
+
+        mockMvc.perform(request(HttpMethod.GET, "/api/volunteers/" + ownId + "/statistics" + period).header("Authorization", token))
+                .andExpect(status().isOk());
+        mockMvc.perform(request(HttpMethod.GET, "/api/volunteers/" + (ownId + 1000) + "/statistics" + period).header("Authorization", token))
+                .andExpect(status().isForbidden());
     }
 
     @Test

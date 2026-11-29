@@ -2,7 +2,7 @@ package com.example.help_bridge.fundraising.request.web;
 
 import com.example.help_bridge.fundraising.fund.exception.FundNotFoundException;
 import com.example.help_bridge.fundraising.fund.repository.FundRepository;
-import com.example.help_bridge.fundraising.request.exception.FundNotApprovedException;
+import com.example.help_bridge.fundraising.request.exception.FundNotApprovedForBookingException;
 import com.example.help_bridge.fundraising.request.exception.InvalidRequestStateException;
 import com.example.help_bridge.fundraising.request.exception.RequestNotFoundException;
 import com.example.help_bridge.fundraising.request.security.RequestAccessPolicy;
@@ -69,7 +69,7 @@ public class RequestBookingWebController {
             return "redirect:/requests/" + id;
         } catch (RequestNotFoundException e) {
             redirect.addFlashAttribute("error", "Заявку видалено або її не знайдено. Список оновлено.");
-        } catch (FundNotApprovedException | FundNotFoundException e) {
+        } catch (FundNotApprovedForBookingException | FundNotFoundException e) {
             redirect.addFlashAttribute("error", "Бронювання недоступне: ваш фонд має бути схвалений та доступний у системі.");
         } catch (InvalidRequestStateException | ObjectOptimisticLockingFailureException e) {
             redirect.addFlashAttribute("error", "Заявка вже не доступна для бронювання: її міг узяти в роботу інший фонд. Перевірте оновлений список.");

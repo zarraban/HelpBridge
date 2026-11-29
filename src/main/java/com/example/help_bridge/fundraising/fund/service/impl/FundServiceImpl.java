@@ -7,26 +7,21 @@ import com.example.help_bridge.fundraising.fund.dto.request.FundStatusUpdateRequ
 import com.example.help_bridge.fundraising.fund.dto.response.FundResponse;
 import com.example.help_bridge.fundraising.fund.entity.Fund;
 import com.example.help_bridge.fundraising.fund.entity.FundStatus;
+import com.example.help_bridge.fundraising.fund.event.FundReviewedEvent;
 import com.example.help_bridge.fundraising.fund.event.FundStatusChangedEvent;
 import com.example.help_bridge.fundraising.fund.exception.*;
 import com.example.help_bridge.fundraising.request.repository.RequestRepository;
 import com.example.help_bridge.fundraising.fund.repository.FundRepository;
 import com.example.help_bridge.fundraising.fund.service.FundService;
 import com.example.help_bridge.fundraising.fund.strategy.FundStatusTransitionHandler;
-import com.example.help_bridge.fundraising.verification.entity.VerificationAct;
-import com.example.help_bridge.fundraising.verification.repository.VerificationActRepository;
-import com.example.help_bridge.users.fundrepresentative.dto.response.FundRepresentativeFundResponse;
-import com.example.help_bridge.users.systemadmin.entity.SystemAdmin;
-import com.example.help_bridge.users.systemadmin.exception.SystemAdminNotFoundException;
-import com.example.help_bridge.users.systemadmin.repository.SystemAdminRepository;
+import com.example.help_bridge.fundraising.fund.dto.response.FundRepresentativeSummary;
+import com.example.help_bridge.fundraising.fund.spi.FundRepresentativeDirectory;
+import com.example.help_bridge.fundraising.fund.spi.FundReviewRegistry;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.example.help_bridge.users.fundrepresentative.entity.FundRepresentative;
-import com.example.help_bridge.users.fundrepresentative.exception.FundRepresentativeNotFoundException;
 import com.example.help_bridge.fundraising.fund.dto.request.FundUpdateRequest;
 
-import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 
@@ -38,28 +33,30 @@ public class FundServiceImpl implements FundService {
     private final List<FundStatusTransitionHandler> transitionHandlers;
     private final ApplicationEventPublisher eventPublisher;
     private final RequestRepository requestRepository;
-    private final SystemAdminRepository systemAdminRepository;
-    private final VerificationActRepository verificationActRepository;
+    private final FundReviewRegistry reviews;
+    private final FundRepresentativeDirectory representatives;
 
     public FundServiceImpl(FundRepository fundRepository,
                            List<FundStatusTransitionHandler> transitionHandlers,
                            ApplicationEventPublisher eventPublisher,
                            RequestRepository requestRepository,
-                           SystemAdminRepository systemAdminRepository,
-                           VerificationActRepository verificationActRepository) {
+                           FundReviewRegistry reviews,
+                           FundRepresentativeDirectory representatives) {
         this.fundRepository = fundRepository;
         this.transitionHandlers = transitionHandlers;
         this.eventPublisher = eventPublisher;
         this.requestRepository = requestRepository;
-        this.systemAdminRepository = systemAdminRepository;
-        this.verificationActRepository = verificationActRepository;
+        this.reviews = reviews;
+        this.representatives = representatives;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<FundResponse> getAllFunds() {
-        return fundRepository.findAllWithRepresentatives().stream()
-                .map(this::mapFundToDto)
+        List<Fund> all = fundRepository.findAll();
+        var byFund = representatives.findByFundIds(all.stream().map(Fund::getId).toList());
+        return all.stream()
+                .map(fund -> mapFundToDto(fund, byFund.getOrDefault(fund.getId(), List.of())))
                 .toList();
     }
 
@@ -94,16 +91,18 @@ public class FundServiceImpl implements FundService {
 
         fund.setStatus(targetStatus);
 
-        SystemAdmin admin = systemAdminRepository.findById(request.adminId())
-                .orElseThrow(() -> new SystemAdminNotFoundException(request.adminId()));
-        verificationActRepository.save(
-                new VerificationAct(fund, admin, LocalDate.now(), targetStatus, request.comment()));
+        reviews.recordDecision(fund.getId(), request.adminId(), targetStatus, request.comment());
 
         transitionHandlers.stream()
                 .filter(handler -> handler.supports(targetStatus))
                 .forEach(handler -> handler.handle(fund));
 
         eventPublisher.publishEvent(new FundStatusChangedEvent(fund.getId(), currentStatus, targetStatus));
+        eventPublisher.publishEvent(new FundReviewedEvent(fund.getId(), fund.getFundName(),
+                java.util.stream.Stream.concat(java.util.stream.Stream.of(fund.getCorpEmail()),
+                                currentRepresentatives(fund).stream().map(FundRepresentativeSummary::email))
+                        .filter(java.util.Objects::nonNull).distinct().toList(),
+                targetStatus, request.comment()));
 
         return mapFundToDto(fund);
     }
@@ -114,7 +113,7 @@ public class FundServiceImpl implements FundService {
     public FundResponse updateFundDescription(Long id, FundDescriptUpdateRequest request) {
         Fund fund = getFundOrThrow(id);
         if (fund.getStatus() != FundStatus.APPROVED) {
-            throw new FundNotApprovedException(id);
+            throw new FundDescriptionNotAllowedException(id);
         }
         fund.setDescription(request.description());
         return mapFundToDto(fund);
@@ -140,22 +139,58 @@ public class FundServiceImpl implements FundService {
 
     @Override
     @Transactional
+    @AuditAction("FUND_RESUBMITTED")
+    public FundResponse resubmitFund(Long id, FundCreateRequest request) {
+        Fund fund = getFundOrThrow(id);
+        if (fund.getStatus() != FundStatus.REJECTED) {
+            throw new InvalidFundStatusTransitionException(fund.getStatus(), FundStatus.PENDING_APPROVAL);
+        }
+        fundRepository.findByEdrpou(request.edrpou())
+                .filter(other -> !other.getId().equals(id))
+                .ifPresent(other -> { throw new DuplicateFundException(request.edrpou()); });
+        fund.setFundName(request.fundName());
+        fund.setEdrpou(request.edrpou());
+        fund.setBankDetail(request.bankDetail());
+        fund.setRegisteredAddress(request.registeredAddress());
+        fund.setActualAddress(resolveActualAddress(request.actualAddress(), request.registeredAddress()));
+        fund.setPhoneNumber(request.phoneNumber());
+        fund.setCorpEmail(request.corpEmail());
+        fund.setWebsite(request.website());
+        fund.getSocialMediaUrls().clear();
+        if (request.socialMediaUrls() != null) {
+            fund.getSocialMediaUrls().putAll(request.socialMediaUrls());
+        }
+        fund.setStatus(FundStatus.PENDING_APPROVAL);
+        return mapFundToDto(fund);
+    }
+
+    @Override
+    @Transactional
     @AuditAction("FUND_DELETED")
     public void deleteFundById(Long id) {
         Fund fund = getFundOrThrow(id);
         if (requestRepository.existsByFundId(id)) {
             throw new FundHasRequestsException(id);
         }
-        verificationActRepository.deleteByFundId(id);
+        reviews.removeAllOfFund(id);
+        representatives.removeAllOfFund(id);
         fundRepository.delete(fund);
     }
 
     private Fund getFundOrThrow(Long id) {
-        return fundRepository.findByIdWithRepresentatives(id)
+        return fundRepository.findById(id)
                 .orElseThrow(() -> new FundNotFoundException(id));
     }
 
+    private List<FundRepresentativeSummary> currentRepresentatives(Fund fund) {
+        return representatives.findByFundIds(List.of(fund.getId())).getOrDefault(fund.getId(), List.of());
+    }
+
     private FundResponse mapFundToDto(Fund fund) {
+        return mapFundToDto(fund, currentRepresentatives(fund));
+    }
+
+    private FundResponse mapFundToDto(Fund fund, List<FundRepresentativeSummary> fundRepresentatives) {
         return new FundResponse(
                 fund.getId(),
                 fund.getFundName(),
@@ -169,9 +204,7 @@ public class FundServiceImpl implements FundService {
                 new HashMap<>(fund.getSocialMediaUrls()),
                 fund.getDescription(),
                 fund.getStatus(),
-                fund.getRepresentatives().stream()
-                        .map(FundRepresentativeFundResponse::from)
-                        .toList()
+                fundRepresentatives
         );
     }
 
@@ -194,15 +227,10 @@ public class FundServiceImpl implements FundService {
     @Transactional
     @AuditAction("FUND_REPRESENTATIVE_REMOVED")
     public void removeRepresentative(Long fundId, Long representativeId) {
-        Fund fund = fundRepository.findByIdWithRepresentatives(fundId)
-                .orElseThrow(() -> new FundNotFoundException(fundId));
-
-        FundRepresentative representative = fund.getRepresentatives().stream()
-                .filter(r -> representativeId.equals(r.getId()))
-                .findFirst()
-                .orElseThrow(() -> new FundRepresentativeNotFoundException(representativeId));
-
-        fund.removeRepresentative(representative);
+        if (!fundRepository.existsById(fundId)) {
+            throw new FundNotFoundException(fundId);
+        }
+        representatives.removeFromFund(fundId, representativeId);
     }
 
     private String resolveActualAddress(String actualAddress, String registeredAddress) {

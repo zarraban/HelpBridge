@@ -9,7 +9,7 @@
     <form class="card" data-submit-once method="post" th:object="${form}"
           th:action="${completing} ? @{/my/assignments/{id}/complete(id=${assignment.assignmentId})} : @{/my/assignments/{id}/return(id=${assignment.assignmentId})}">
         <p class="alert alert-warning" role="alert" th:if="${conflict}">Стан призначення змінився або дію вже виконано. Повернення й завершення доступні лише для активних призначень. Перегляньте актуальний список.</p>
-        <p class="alert alert-info" th:if="${completing}">Опишіть результат роботи. Завершення призначення не закриває збір — ним надалі керує представник фонду.</p>
+        <p class="alert alert-info" th:if="${completing}">Опишіть результат роботи. Якщо до збору прикріплено докази, завершення закриває збір і пов’язану заявку. Без доказів закрити збір не вийде.</p>
         <p class="alert alert-info" th:unless="${completing}">Поясніть, чому повертаєте призначення. Представник фонду зможе передати завдання іншому волонтеру.</p>
         <p class="alert alert-error" role="alert" th:if="${#fields.hasErrors('*')}">Дію не виконано. Перевірте коментар нижче; введений текст збережено у формі.</p>
         <div class="field" th:if="${completing}">
@@ -21,6 +21,12 @@
             <label for="returnReason">Причина повернення</label>
             <textarea id="returnReason" th:field="*{returnReason}" rows="6" minlength="5" maxlength="500" required th:errorclass="field-invalid" aria-describedby="comment-hint returnReason-error" th:attr="aria-invalid=${#fields.hasErrors('returnReason')}"></textarea>
             <span id="returnReason-error" class="field-error" th:if="${#fields.hasErrors('returnReason')}" th:errors="*{returnReason}"></span>
+        </div>
+        <div class="field" th:unless="${completing}">
+            <label for="shortfallAmount">Скільки ще не вистачає, грн</label>
+            <input id="shortfallAmount" type="number" step="0.01" min="0.01" th:field="*{shortfallAmount}" th:errorclass="field-invalid" aria-describedby="shortfall-hint shortfallAmount-error">
+            <span id="shortfall-hint" class="field-hint">Необов’язково. Сума, якої бракує для закриття збору: представник фонду побачить її й призначить іншого волонтера.</span>
+            <span id="shortfallAmount-error" class="field-error" th:if="${#fields.hasErrors('shortfallAmount')}" th:errors="*{shortfallAmount}"></span>
         </div>
         <p id="comment-hint" class="field-hint" th:text="${completing ? 'Обов’язково від 10 до 500 символів.' : 'Обов’язково від 5 до 500 символів.'}"></p>
         <div class="form-actions">

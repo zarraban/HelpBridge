@@ -1,6 +1,6 @@
 package com.example.help_bridge.fundraising.fundraiser.security;
 
-import com.example.help_bridge.users.volunteer.security.VolunteerAccessPolicy;
+import com.example.help_bridge.fundraising.fundraiser.spi.VolunteerAccess;
 import com.example.help_bridge.fundraising.fundraiser.repository.FundraiserAssignmentRepository;
 import com.example.help_bridge.fundraising.fundraiser.entity.FundraiserAssignment;
 import com.example.help_bridge.fundraising.fundraiser.entity.AssignmentStatus;
@@ -16,13 +16,14 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class FundraiserAccessPolicy {
     private final RequestAccessPolicy requestAccess;
-    private final VolunteerAccessPolicy volunteers;
+    private final VolunteerAccess volunteers;
     private final FundraiserAssignmentRepository assignments;
     private final RequestRepository requests;
 
     public RequestAccessPolicy.Viewer currentViewer() {
         var viewer = requestAccess.currentViewer();
-        if (!viewer.isAdmin() && !(viewer.isRepresentative() && viewer.fundId() != null)) {
+        // A fund that is not approved yet only follows the status of its application: no fundraisers, no team.
+        if (!viewer.isAdmin() && !viewer.isApprovedRepresentative()) {
             throw denied();
         }
         return viewer;
@@ -34,6 +35,21 @@ public class FundraiserAccessPolicy {
         if (fundraiser.getRequestId() == null || !requests.existsByIdAndFundId(fundraiser.getRequestId(), viewer.fundId())) {
             throw denied();
         }
+    }
+
+    /** The applicant who owns the request may follow its fundraiser; so may administrators. */
+    public void requireApplicantView(Long requestId) {
+        var viewer = requestAccess.currentViewer();
+        if (viewer.isAdmin()) return;
+        var request = requests.findById(requestId).orElseThrow(FundraiserAccessPolicy::denied);
+        if (!viewer.ownsUser(request.getRequester().getId())) throw denied();
+    }
+
+    /** Giving a fundraiser to a volunteer is the job of the approved fund that booked the request, not of an administrator. */
+    public void requireAssign(Fundraiser fundraiser) {
+        var viewer = currentViewer();
+        if (!viewer.isRepresentative()) throw denied();
+        requireAccess(fundraiser);
     }
 
     public void requireView(Fundraiser fundraiser) {

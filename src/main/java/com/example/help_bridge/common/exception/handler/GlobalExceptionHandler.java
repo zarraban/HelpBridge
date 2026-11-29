@@ -18,7 +18,7 @@ import com.example.help_bridge.users.volunteer.exception.DuplicateVolunteerExcep
 import com.example.help_bridge.users.volunteer.exception.VolunteerNotFoundException;
 import com.example.help_bridge.fundraising.request.exception.RequestNotFoundException;
 import com.example.help_bridge.fundraising.request.exception.InvalidRequestStateException;
-import com.example.help_bridge.fundraising.request.exception.FundNotApprovedException;
+import com.example.help_bridge.fundraising.request.exception.FundNotApprovedForBookingException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -266,8 +266,8 @@ public class GlobalExceptionHandler {
         return problemDetail;
     }
 
-    @ExceptionHandler({InvalidRequestStateException.class, FundNotApprovedException.class,
-            com.example.help_bridge.fundraising.fund.exception.FundNotApprovedException.class})
+    @ExceptionHandler({InvalidRequestStateException.class, FundNotApprovedForBookingException.class,
+            com.example.help_bridge.fundraising.fund.exception.FundDescriptionNotAllowedException.class})
     public ProblemDetail handleRequestConflictExceptions(RuntimeException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
                 HttpStatus.CONFLICT,

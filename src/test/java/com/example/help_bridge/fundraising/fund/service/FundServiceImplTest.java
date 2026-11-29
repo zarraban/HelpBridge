@@ -15,13 +15,8 @@ import com.example.help_bridge.fundraising.fund.exception.InvalidFundStatusTrans
 import com.example.help_bridge.fundraising.fund.repository.FundRepository;
 import com.example.help_bridge.fundraising.fund.service.impl.FundServiceImpl;
 import com.example.help_bridge.fundraising.fund.strategy.FundStatusTransitionHandler;
-import com.example.help_bridge.fundraising.verification.entity.VerificationAct;
-import com.example.help_bridge.fundraising.verification.repository.VerificationActRepository;
-import com.example.help_bridge.users.fundrepresentative.entity.FundRepresentative;
 import com.example.help_bridge.users.fundrepresentative.exception.FundRepresentativeNotFoundException;
-import com.example.help_bridge.users.systemadmin.entity.SystemAdmin;
 import com.example.help_bridge.users.systemadmin.exception.SystemAdminNotFoundException;
-import com.example.help_bridge.users.systemadmin.repository.SystemAdminRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -60,10 +55,10 @@ class FundServiceImplTest {
     private FundServiceImpl fundService;
 
     @Mock
-    private SystemAdminRepository systemAdminRepository;
+    private com.example.help_bridge.fundraising.fund.spi.FundReviewRegistry reviews;
 
     @Mock
-    private VerificationActRepository verificationActRepository;
+    private com.example.help_bridge.fundraising.fund.spi.FundRepresentativeDirectory representatives;
 
 
     @BeforeEach
@@ -73,8 +68,8 @@ class FundServiceImplTest {
                 List.of(approvedHandler, rejectedHandler),
                 eventPublisher,
                 requestRepository,
-                systemAdminRepository,
-                verificationActRepository
+                reviews,
+                representatives
         );
     }
 
@@ -86,13 +81,9 @@ class FundServiceImplTest {
         return fund;
     }
 
-    private SystemAdmin admin() {
-        return new SystemAdmin("admin@mail.com", "hash", "Іван", "Адмін");
-    }
-
     @Test
     void getFundById_returnsFund_whenExists() {
-        when(fundRepository.findByIdWithRepresentatives(1L)).thenReturn(Optional.of(pendingFund()));
+        when(fundRepository.findById(1L)).thenReturn(Optional.of(pendingFund()));
 
         FundResponse response = fundService.getFundById(1L);
 
@@ -102,7 +93,7 @@ class FundServiceImplTest {
 
     @Test
     void getFundById_throwsNotFound_whenMissing() {
-        when(fundRepository.findByIdWithRepresentatives(99L)).thenReturn(Optional.empty());
+        when(fundRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> fundService.getFundById(99L))
                 .isInstanceOf(FundNotFoundException.class);
@@ -110,7 +101,7 @@ class FundServiceImplTest {
 
     @Test
     void getAllFunds_returnsMappedFunds() {
-        when(fundRepository.findAllWithRepresentatives()).thenReturn(List.of(pendingFund()));
+        when(fundRepository.findAll()).thenReturn(List.of(pendingFund()));
 
         List<FundResponse> result = fundService.getAllFunds();
 
@@ -158,17 +149,16 @@ class FundServiceImplTest {
     @Test
     void updateFundStatus_approvesFund_dispatchesHandlerAndPublishesEvent() {
         Fund fund = pendingFund();
-        when(fundRepository.findByIdWithRepresentatives(1L)).thenReturn(Optional.of(fund));
+        when(fundRepository.findById(1L)).thenReturn(Optional.of(fund));
         when(approvedHandler.supports(FundStatus.APPROVED)).thenReturn(true);
         when(rejectedHandler.supports(FundStatus.APPROVED)).thenReturn(false);
-        when(systemAdminRepository.findById(1L)).thenReturn(Optional.of(admin()));
 
         FundResponse response = fundService.updateFundStatus(1L, new FundStatusUpdateRequest(FundStatus.APPROVED, 1L, null));
 
         assertThat(response.status()).isEqualTo(FundStatus.APPROVED);
         verify(approvedHandler).handle(fund);
         verify(rejectedHandler, never()).handle(any());
-        verify(verificationActRepository).save(any(VerificationAct.class));
+        verify(reviews).recordDecision(1L, 1L, FundStatus.APPROVED, null);
 
         ArgumentCaptor<FundStatusChangedEvent> captor = ArgumentCaptor.forClass(FundStatusChangedEvent.class);
         verify(eventPublisher).publishEvent(captor.capture());
@@ -180,18 +170,18 @@ class FundServiceImplTest {
     void updateFundStatus_throwsInvalidTransition_whenAlreadyDecided() {
         Fund fund = pendingFund();
         fund.setStatus(FundStatus.APPROVED);
-        when(fundRepository.findByIdWithRepresentatives(1L)).thenReturn(Optional.of(fund));
+        when(fundRepository.findById(1L)).thenReturn(Optional.of(fund));
 
         assertThatThrownBy(() -> fundService.updateFundStatus(1L, new FundStatusUpdateRequest(FundStatus.REJECTED, 1L, null)))
                 .isInstanceOf(InvalidFundStatusTransitionException.class);
 
         verify(eventPublisher, never()).publishEvent(any());
-        verify(verificationActRepository, never()).save(any());
+        verify(reviews, never()).recordDecision(any(), any(), any(), any());
     }
 
     @Test
     void updateFundStatus_throwsNotFound_whenFundMissing() {
-        when(fundRepository.findByIdWithRepresentatives(42L)).thenReturn(Optional.empty());
+        when(fundRepository.findById(42L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> fundService.updateFundStatus(42L, new FundStatusUpdateRequest(FundStatus.APPROVED, 1L, null)))
                 .isInstanceOf(FundNotFoundException.class);
@@ -201,7 +191,7 @@ class FundServiceImplTest {
     void updateFundDescription_updatesDescription() {
         Fund fund = pendingFund();
         fund.setStatus(FundStatus.APPROVED);
-        when(fundRepository.findByIdWithRepresentatives(1L)).thenReturn(Optional.of(fund));
+        when(fundRepository.findById(1L)).thenReturn(Optional.of(fund));
 
         FundResponse response = fundService.updateFundDescription(1L, new FundDescriptUpdateRequest("New description"));
 
@@ -211,30 +201,31 @@ class FundServiceImplTest {
     @Test
     void deleteFundById_deletes_whenExists() {
         Fund fund = pendingFund();
-        when(fundRepository.findByIdWithRepresentatives(1L)).thenReturn(Optional.of(fund));
+        when(fundRepository.findById(1L)).thenReturn(Optional.of(fund));
 
         fundService.deleteFundById(1L);
 
         verify(fundRepository).delete(fund);
-        verify(verificationActRepository).deleteByFundId(1L);
+        verify(reviews).removeAllOfFund(1L);
+        verify(representatives).removeAllOfFund(1L);
     }
 
     @Test
     void deleteFundById_throwsConflict_whenFundHasRequests() {
         Fund fund = pendingFund();
-        when(fundRepository.findByIdWithRepresentatives(1L)).thenReturn(Optional.of(fund));
+        when(fundRepository.findById(1L)).thenReturn(Optional.of(fund));
         when(requestRepository.existsByFundId(1L)).thenReturn(true);
 
         assertThatThrownBy(() -> fundService.deleteFundById(1L))
                 .isInstanceOf(FundHasRequestsException.class);
 
         verify(fundRepository, never()).delete(any());
-        verify(verificationActRepository, never()).deleteByFundId(any());
+        verify(reviews, never()).removeAllOfFund(any());
     }
 
     @Test
     void deleteFundById_throwsNotFound_whenMissing() {
-        when(fundRepository.findByIdWithRepresentatives(1L)).thenReturn(Optional.empty());
+        when(fundRepository.findById(1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> fundService.deleteFundById(1L))
                 .isInstanceOf(FundNotFoundException.class);
@@ -243,32 +234,30 @@ class FundServiceImplTest {
     }
 
     @Test
-    void removeRepresentative_removesFromCollection_withoutCallingRepositoryDelete() {
-        Fund fund = pendingFund();
-        FundRepresentative rep = new FundRepresentative(
-                "Дарʼя", "Чорна", "ivan@mail.com", "+380501112233", "hash", null);
-        ReflectionTestUtils.setField(rep, "id", 10L);
-        fund.addRepresentative(rep);
-        when(fundRepository.findByIdWithRepresentatives(1L)).thenReturn(Optional.of(fund));
+    void removeRepresentative_delegatesToDirectory_withoutDeletingTheFund() {
+        when(fundRepository.existsById(1L)).thenReturn(true);
 
         fundService.removeRepresentative(1L, 10L);
 
-        assertThat(fund.getRepresentatives()).isEmpty();
+        verify(representatives).removeFromFund(1L, 10L);
         verify(fundRepository, never()).delete(any());
         verify(fundRepository, never()).deleteById(any());
     }
 
     @Test
     void removeRepresentative_throwsNotFound_whenFundMissing() {
-        when(fundRepository.findByIdWithRepresentatives(1L)).thenReturn(Optional.empty());
+        when(fundRepository.existsById(1L)).thenReturn(false);
 
         assertThatThrownBy(() -> fundService.removeRepresentative(1L, 10L))
                 .isInstanceOf(FundNotFoundException.class);
+        verify(representatives, never()).removeFromFund(any(), any());
     }
 
     @Test
     void removeRepresentative_throwsNotFound_whenRepresentativeMissing() {
-        when(fundRepository.findByIdWithRepresentatives(1L)).thenReturn(Optional.of(pendingFund()));
+        when(fundRepository.existsById(1L)).thenReturn(true);
+        org.mockito.Mockito.doThrow(new FundRepresentativeNotFoundException(10L))
+                .when(representatives).removeFromFund(1L, 10L);
 
         assertThatThrownBy(() -> fundService.removeRepresentative(1L, 10L))
                 .isInstanceOf(FundRepresentativeNotFoundException.class);
@@ -276,12 +265,14 @@ class FundServiceImplTest {
 
     @Test
     void updateFundStatus_throwsAdminNotFound_whenAdminMissing() {
-        when(fundRepository.findByIdWithRepresentatives(1L)).thenReturn(Optional.of(pendingFund()));
-        when(systemAdminRepository.findById(5L)).thenReturn(Optional.empty());
+        when(fundRepository.findById(1L)).thenReturn(Optional.of(pendingFund()));
+        org.mockito.Mockito.doThrow(new SystemAdminNotFoundException(5L))
+                .when(reviews).recordDecision(1L, 5L, FundStatus.APPROVED, null);
 
         assertThatThrownBy(() -> fundService.updateFundStatus(1L, new FundStatusUpdateRequest(FundStatus.APPROVED, 5L, null)))
                 .isInstanceOf(SystemAdminNotFoundException.class);
 
-        verify(verificationActRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
+        verifyNoInteractions(approvedHandler, rejectedHandler);
     }
 }

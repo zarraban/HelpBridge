@@ -5,6 +5,8 @@ import com.example.help_bridge.fundraising.request.dto.request.RequestVerificati
 import com.example.help_bridge.fundraising.request.entity.Request;
 import com.example.help_bridge.fundraising.request.exception.RequestNotFoundException;
 import com.example.help_bridge.fundraising.request.repository.RequestRepository;
+import com.example.help_bridge.fundraising.request.event.RequestStatusChangedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,9 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class RequestVerificationServiceImpl implements RequestVerificationService {
 
     private final RequestRepository requestRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public RequestVerificationServiceImpl(RequestRepository requestRepository) {
+    public RequestVerificationServiceImpl(RequestRepository requestRepository, ApplicationEventPublisher eventPublisher) {
         this.requestRepository = requestRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -27,8 +31,9 @@ public class RequestVerificationServiceImpl implements RequestVerificationServic
         if (Boolean.TRUE.equals(reviewRequest.approved())) {
             request.approve();
         } else {
-            request.reject();
+            request.reject(reviewRequest.comment());
         }
         requestRepository.save(request);
+        eventPublisher.publishEvent(RequestStatusChangedEvent.of(request, reviewRequest.comment()));
     }
 }

@@ -5,6 +5,7 @@ import com.example.help_bridge.users.systemadmin.dto.request.SystemAdminCreateRe
 import com.example.help_bridge.users.systemadmin.dto.request.SystemAdminUpdateRequest;
 import com.example.help_bridge.users.systemadmin.dto.response.SystemAdminResponse;
 import com.example.help_bridge.users.systemadmin.entity.SystemAdmin;
+import com.example.help_bridge.users.auth.AccountEmailPolicy;
 import com.example.help_bridge.users.systemadmin.exception.DuplicateSystemAdminException;
 import com.example.help_bridge.users.systemadmin.exception.SystemAdminHasVerificationActsException;
 import com.example.help_bridge.users.systemadmin.exception.SystemAdminNotFoundException;
@@ -22,8 +23,11 @@ public class SystemAdminServiceImpl implements SystemAdminService {
 
     private final SystemAdminRepository systemAdminRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AccountEmailPolicy emailPolicy;
 
-    public SystemAdminServiceImpl(SystemAdminRepository systemAdminRepository, PasswordEncoder passwordEncoder) {
+    public SystemAdminServiceImpl(SystemAdminRepository systemAdminRepository, PasswordEncoder passwordEncoder,
+                                  AccountEmailPolicy emailPolicy) {
+        this.emailPolicy = emailPolicy;
         this.systemAdminRepository = systemAdminRepository;
         this.passwordEncoder = passwordEncoder;
     }
@@ -46,7 +50,7 @@ public class SystemAdminServiceImpl implements SystemAdminService {
     @Transactional
     @AuditAction("SYSTEM_ADMIN_CREATED")
     public SystemAdminResponse createSystemAdmin(SystemAdminCreateRequest request) {
-        if (systemAdminRepository.existsByEmail(request.email())) {
+        if (emailPolicy.isTaken(request.email())) {
             throw new DuplicateSystemAdminException(request.email());
         }
         SystemAdmin admin = new SystemAdmin(

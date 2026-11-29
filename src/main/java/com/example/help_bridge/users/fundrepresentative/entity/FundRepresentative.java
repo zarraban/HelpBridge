@@ -34,6 +34,13 @@ public class FundRepresentative {
     @Column(nullable = false)
     private String passwordHash;
 
+    @Column(name = "email_verified", nullable = false, columnDefinition = "boolean default true")
+    private boolean emailVerified = true;
+
+    /** Set by an administrator: a blocked account cannot log in (web or API). */
+    @Column(name = "blocked", nullable = false, columnDefinition = "boolean default false")
+    private boolean blocked = false;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "fund_id", nullable = false)
     private Fund fund;

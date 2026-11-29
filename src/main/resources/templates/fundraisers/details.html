@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<html lang="uk" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Деталі збору')}"></head>
 <body>
 <a th:replace="~{fragments/layout :: skipLink}"></a>
@@ -18,6 +18,7 @@
             <span class="badge badge-warning" th:case="'PENDING_ASSIGNMENT'">Очікує призначення</span>
             <span class="badge" th:case="'IN_PROGRESS'">В роботі</span>
             <span class="badge badge-success" th:case="'CLOSED'">Закритий</span>
+            <span class="badge badge-neutral" th:case="'CANCELLED'">Скасовано (заявку повернено до пулу)</span>
             <span class="badge badge-neutral" th:case="*">Невідомий статус</span>
         </div>
         <dl class="details-grid">
@@ -44,7 +45,7 @@
 
     <section id="assignments" class="card details-section" aria-labelledby="assignments-heading">
         <h2 id="assignments-heading">Призначення волонтерів</h2>
-        <p><a class="btn" th:if="${canAssign}" th:href="@{/fundraisers/{id}/assignments/new(id=${fundraiser.fundraiserId})}">Призначити волонтера</a></p>
+        <p><a class="btn" sec:authorize="hasRole('FUND_REPRESENTATIVE')" th:if="${canAssign}" th:href="@{/fundraisers/{id}/assignments/new(id=${fundraiser.fundraiserId})}">Призначити волонтера</a></p>
         <p class="muted" th:if="${closed}">Збір закрито. Нові призначення недоступні; історію збережено.</p>
         <p class="muted" th:if="${#lists.isEmpty(assignments)}">На цей збір ще не призначали волонтерів.</p>
         <article class="assignment-item" th:each="a : ${assignments}">
@@ -60,6 +61,7 @@
                 <div><dt>Завершено / повернуто</dt><dd th:text="${a.finishedAt != null ? #temporals.format(a.finishedAt, 'dd.MM.yyyy HH:mm') : 'Ще в роботі'}"></dd></div>
             </dl>
             <th:block th:if="${!#strings.isEmpty(a.returnReason)}"><h4>Причина повернення</h4><p class="details-text" th:text="${a.returnReason}"></p></th:block>
+            <th:block th:if="${a.shortfallAmount != null}"><h4>Не вистачає</h4><p class="details-text"><span th:text="${#numbers.formatDecimal(a.shortfallAmount, 1, 'WHITESPACE', 2, 'COMMA')}"></span> грн</p></th:block>
             <th:block th:if="${!#strings.isEmpty(a.closingComment)}"><h4>Коментар завершення</h4><p class="details-text" th:text="${a.closingComment}"></p></th:block>
         </article>
     </section>

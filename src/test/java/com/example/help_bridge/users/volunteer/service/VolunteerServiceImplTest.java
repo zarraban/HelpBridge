@@ -58,6 +58,9 @@ class VolunteerServiceImplTest {
     private static final String NEW_PHONE = "+380671112233";
 
     @Mock
+    private com.example.help_bridge.users.auth.AccountEmailPolicy emailPolicy;
+
+    @Mock
     private com.example.help_bridge.users.volunteer.security.VolunteerAccessPolicy access;
 
     @Mock
@@ -79,7 +82,7 @@ class VolunteerServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new VolunteerServiceImpl(repository, eventPublisher, fundRepository, passwordEncoder, access, assignments);
+        service = new VolunteerServiceImpl(repository, eventPublisher, fundRepository, passwordEncoder, access, assignments, emailPolicy);
         lenient().when(fundRepository.findById(FUND_ID)).thenReturn(Optional.of(fund()));
     }
 
@@ -90,11 +93,11 @@ class VolunteerServiceImplTest {
     }
 
     private static Volunteer volunteer(Long id, VolunteerStatus status) {
-        return new Volunteer(id, fund(), FIRST_NAME, LAST_NAME, EMAIL, PHONE, status, null);
+        return new Volunteer(id, fund(), FIRST_NAME, LAST_NAME, EMAIL, PHONE, status, null, false);
     }
 
     private static Volunteer volunteer(Long id, String email, String phone, VolunteerStatus status) {
-        return new Volunteer(id, fund(), "Olena", "Koval", email, phone, status, null);
+        return new Volunteer(id, fund(), "Olena", "Koval", email, phone, status, null, false);
     }
 
     private static RegisterVolunteerCommand registerCommand() {

@@ -14,6 +14,12 @@ public interface FundRepresentativeRepository extends JpaRepository<FundRepresen
 
     boolean existsByEmail(String email);
 
+    boolean existsByEmailIgnoreCase(String email);
+
+    long countByBlockedTrue();
+
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
+
     boolean existsByEmailAndIdNot(String email, Long id);
 
     Optional<FundRepresentative> findByEmailIgnoreCase(String email);
@@ -25,6 +31,11 @@ public interface FundRepresentativeRepository extends JpaRepository<FundRepresen
 
     @Query("SELECT r FROM FundRepresentative r LEFT JOIN FETCH r.fund WHERE r.id = :id")
     Optional<FundRepresentative> findByIdWithFund(@Param("id") Long id);
+
+    @Query("SELECT r FROM FundRepresentative r JOIN FETCH r.fund f WHERE f.id IN :fundIds")
+    List<FundRepresentative> findByFundIdIn(@Param("fundIds") java.util.Collection<Long> fundIds);
+
+    void deleteByFundId(Long fundId);
 
     @Query("SELECT r FROM FundRepresentative r LEFT JOIN FETCH r.fund f WHERE f.id = :fundId")
     List<FundRepresentative> findByFundIdWithFund(@Param("fundId") Long fundId);

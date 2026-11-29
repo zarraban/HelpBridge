@@ -16,7 +16,7 @@ import java.net.URI;
 import java.util.List;
 
 @RestController
-@PreAuthorize("hasAnyRole('SYSTEM_ADMIN', 'FUND_REPRESENTATIVE')")
+@PreAuthorize("hasRole('FUND_REPRESENTATIVE')")
 @RequestMapping("/api/funds/{fundId}/volunteers")
 public class VolunteerController {
 

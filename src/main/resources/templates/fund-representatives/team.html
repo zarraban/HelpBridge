@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Представники фонду')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('team')}"></nav>
+<main id="main-content" tabindex="-1">
+    <header th:replace="~{fragments/layout :: pageHeader('Представники фонду', 'Додайте колегу, який також керуватиме фондом.', ~{})}"></header>
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+    <section class="card">
+        <h2>Поточні представники</h2>
+        <ul>
+            <li th:each="r : ${colleagues}" th:text="|${r.firstName} ${r.lastName} · ${r.email}${r.emailVerified ? '' : ' (очікує підтвердження email)'}|"></li>
+        </ul>
+    </section>
+    <form class="card" data-submit-once th:object="${form}" method="post" th:action="@{/team/representatives}">
+        <h2>Додати колегу</h2>
+        <p class="alert alert-error" role="alert" th:if="${#fields.hasErrors('*')}">Колегу не додано. Перевірте помилки нижче.</p>
+        <p class="field-hint">Колега отримає лист із посиланням для підтвердження email і зможе увійти з вказаним паролем. Передайте пароль безпечним каналом.</p>
+        <div class="field"><label for="firstName">Ім’я</label>
+            <input id="firstName" type="text" th:field="*{firstName}" maxlength="50" required th:errorclass="field-invalid">
+            <span class="field-error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></span></div>
+        <div class="field"><label for="lastName">Прізвище</label>
+            <input id="lastName" type="text" th:field="*{lastName}" maxlength="50" required th:errorclass="field-invalid">
+            <span class="field-error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></span></div>
+        <div class="field"><label for="email">Email</label>
+            <input id="email" type="email" th:field="*{email}" maxlength="100" required th:errorclass="field-invalid">
+            <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span></div>
+        <div class="field"><label for="phone">Телефон</label>
+            <input id="phone" type="tel" th:field="*{phone}" maxlength="13" required pattern="\+380[0-9]{9}" placeholder="+380XXXXXXXXX" th:errorclass="field-invalid">
+            <span class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span></div>
+        <div class="field"><label for="password">Пароль</label>
+            <input id="password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+            <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span></div>
+        <div class="form-actions">
+            <button type="submit" class="btn">Додати колегу</button>
+            <a class="btn btn-secondary" th:href="@{/team}">До команди</a>
+        </div>
+        <p data-submit-status class="field-hint" role="status" hidden>Зберігаємо…</p>
+    </form>
+</main>
+</body>
+</html>

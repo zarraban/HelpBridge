@@ -9,8 +9,7 @@ import com.example.help_bridge.fundraising.fundraiser.service.*;
 import com.example.help_bridge.fundraising.request.dto.request.RequestDto.RequestResponse;
 import com.example.help_bridge.fundraising.request.entity.RequestStatus;
 import com.example.help_bridge.fundraising.request.service.RequestService;
-import com.example.help_bridge.users.volunteer.dto.response.VolunteerResponse;
-import com.example.help_bridge.users.volunteer.service.VolunteerService;
+import com.example.help_bridge.fundraising.fundraiser.spi.FundTeam;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -38,7 +37,7 @@ class FundraiserAssignmentWebTest {
     @MockitoBean FundraiserService fundraisers;
     @MockitoBean FundraiserAssignmentService assignments;
     @MockitoBean RequestService requests;
-    @MockitoBean VolunteerService volunteers;
+    @MockitoBean FundTeam volunteers;
     @MockitoBean AuthenticationManager authenticationManager;
     @MockitoBean UserDetailsService userDetailsService;
     @MockitoBean JwtService jwtService;
@@ -52,7 +51,7 @@ class FundraiserAssignmentWebTest {
         when(fundraisers.getFundraiserById(10L)).thenReturn(new FundraiserResponse(10L, 20L, status, now, null, List.of()));
         when(requests.getRequestById(20L)).thenReturn(new RequestResponse(20L, 1L, 2L, "MEDICAL", BigDecimal.TEN,
                 LocalDate.of(2027, 1, 1), "Situation", "Need", "Clinic", "DOC", RequestStatus.IN_PROGRESS, false, now, List.of()));
-        when(volunteers.getFundVolunteers(2L)).thenReturn(List.of(new VolunteerResponse(5L, 2L, "Олена", "Коваль", "olena@test.org", "+380501234567")));
+        when(volunteers.activeMembers(2L)).thenReturn(List.of(new FundTeam.Member(5L, "Олена", "Коваль", "olena@test.org")));
     }
     FundraiserAssignmentResponse history(AssignmentStatus status) {
         return new FundraiserAssignmentResponse(30L, 5L, status, now, status == AssignmentStatus.ACTIVE ? null : now,

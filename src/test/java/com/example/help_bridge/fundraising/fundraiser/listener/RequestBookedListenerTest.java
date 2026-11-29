@@ -26,8 +26,6 @@ class RequestBookedListenerTest {
 
     @Test
     void onRequestBooked_createsPendingFundraiser() {
-        when(fundraiserRepository.existsByRequestId(10L)).thenReturn(false);
-
         listener.onRequestBooked(new RequestBookedEvent(10L, 2L));
 
         ArgumentCaptor<Fundraiser> captor = ArgumentCaptor.forClass(Fundraiser.class);
@@ -38,10 +36,25 @@ class RequestBookedListenerTest {
 
     @Test
     void onRequestBooked_isIdempotent() {
-        when(fundraiserRepository.existsByRequestId(10L)).thenReturn(true);
+        Fundraiser existing = new Fundraiser();
+        existing.setStatus(FundraiserStatus.IN_PROGRESS);
+        when(fundraiserRepository.findFirstByRequestIdOrderByIdAsc(10L)).thenReturn(java.util.Optional.of(existing));
 
         listener.onRequestBooked(new RequestBookedEvent(10L, 2L));
 
         verify(fundraiserRepository, never()).save(any());
+        assertEquals(FundraiserStatus.IN_PROGRESS, existing.getStatus());
+    }
+
+    @Test
+    void onRequestBooked_reopensTheCancelledFundraiserOfARequestThatWasGivenBack() {
+        Fundraiser cancelled = new Fundraiser();
+        cancelled.setStatus(FundraiserStatus.CANCELLED);
+        when(fundraiserRepository.findFirstByRequestIdOrderByIdAsc(10L)).thenReturn(java.util.Optional.of(cancelled));
+
+        listener.onRequestBooked(new RequestBookedEvent(10L, 3L));
+
+        assertEquals(FundraiserStatus.PENDING_ASSIGNMENT, cancelled.getStatus());
+        verify(fundraiserRepository).save(cancelled);
     }
 }

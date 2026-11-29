@@ -1,6 +1,8 @@
 package com.example.help_bridge.users.fundrepresentative.service.impl;
 
 import com.example.help_bridge.common.audit.AuditAction;
+import com.example.help_bridge.users.auth.AccountEmailPolicy;
+import com.example.help_bridge.users.auth.AccountType;
 import com.example.help_bridge.fundraising.fund.entity.Fund;
 import com.example.help_bridge.fundraising.fund.exception.FundNotFoundException;
 import com.example.help_bridge.fundraising.fund.repository.FundRepository;
@@ -25,9 +27,11 @@ public class FundRepresentativeServiceImpl implements FundRepresentativeService 
     private final FundRepresentativeRepository repository;
     private final FundRepository fundRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AccountEmailPolicy emailPolicy;
 
     public FundRepresentativeServiceImpl(FundRepresentativeRepository repository, FundRepository fundRepository,
-                                         PasswordEncoder passwordEncoder) {
+                                         PasswordEncoder passwordEncoder, AccountEmailPolicy emailPolicy) {
+        this.emailPolicy = emailPolicy;
         this.repository = repository;
         this.fundRepository = fundRepository;
         this.passwordEncoder = passwordEncoder;
@@ -37,7 +41,7 @@ public class FundRepresentativeServiceImpl implements FundRepresentativeService 
     @Transactional
     @AuditAction("FUND_REPRESENTATIVE_CREATED")
     public FundRepresentativeResponse create(FundRepresentativeRequest request) {
-        if (repository.existsByEmail(request.email())) {
+        if (emailPolicy.isTaken(request.email())) {
             throw new DuplicateFundRepresentativeException(request.email());
         }
         Fund fund = fundRepository.findById(request.fundId())
@@ -81,7 +85,7 @@ public class FundRepresentativeServiceImpl implements FundRepresentativeService 
         FundRepresentative representative = repository.findByIdWithFund(id)
                 .orElseThrow(() -> new FundRepresentativeNotFoundException(id));
 
-        if (repository.existsByEmailAndIdNot(request.email(), id)) {
+        if (emailPolicy.isTakenByAnother(request.email(), AccountType.FUND_REPRESENTATIVE, id)) {
             throw new DuplicateFundRepresentativeException(request.email());
         }
 

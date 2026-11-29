@@ -7,6 +7,18 @@
 <main id="main-content" class="container">
     <header th:replace="~{fragments/layout :: pageHeader(${fund.fundName()}, null, null)}"></header>
     <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+    <section class="card" th:if="${fund.status().name() == 'PENDING_APPROVAL'}">
+        <p class="alert alert-info" role="status">Заявку на реєстрацію фонду подано. Адміністратор перевіряє дані вручну. Доступ до спільного пулу заявок відкриється після схвалення.</p>
+    </section>
+    <section class="card" th:if="${fund.status().name() == 'REJECTED'}">
+        <p class="alert alert-error" role="alert">Адміністратор відхилив заявку на реєстрацію фонду.</p>
+        <div class="form-actions"><a class="btn" th:href="@{/funds/{id}/resubmit(id=${fund.id()})}">Виправити дані й подати повторно</a></div>
+        <p th:if="${!#strings.isEmpty(decisionComment)}"><strong>Пояснення адміністратора:</strong> <span th:text="${decisionComment}"></span></p>
+        <p class="muted" th:if="${#strings.isEmpty(decisionComment)}">Адміністратор не залишив пояснення. Зверніться до нього за уточненням.</p>
+    </section>
+    <section class="card" th:if="${fund.status().name() == 'APPROVED' and !#strings.isEmpty(decisionComment)}">
+        <p><strong>Коментар адміністратора до схвалення:</strong> <span th:text="${decisionComment}"></span></p>
+    </section>
     <section class="card">
         <dl class="details-grid">
             <dt>Статус</dt><dd th:text="#{fund.status.__${fund.status()}__}"></dd>
@@ -24,7 +36,7 @@
             <ul><li th:each="entry : ${fund.socialMediaUrls()}" th:text="|${entry.key} · ${entry.value}|"></li></ul>
         </div>
         <div class="form-actions">
-            <a class="btn" th:href="@{/funds/{id}/edit(id=${fund.id()})}">Редагувати</a>
+            <a class="btn" th:if="${fund.status().name() == 'APPROVED' or #authorization.expression('hasRole(''SYSTEM_ADMIN'')')}" th:href="@{/funds/{id}/edit(id=${fund.id()})}">Редагувати</a>
             <a class="btn btn-secondary" th:if="${fund.status().name() == 'APPROVED'}"
                th:href="@{/funds/{id}/description(id=${fund.id()})}">Змінити опис</a>
             <a class="btn btn-secondary" sec:authorize="hasRole('SYSTEM_ADMIN')" th:if="${canChangeStatus}"

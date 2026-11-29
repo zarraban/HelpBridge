@@ -212,6 +212,22 @@ class RequestRolesIntegrationTest {
     }
 
     @Test
+    void representativeOfPendingFund_CannotReadSharedPoolOrNewRequests() throws Exception {
+        long fundId = data.insertFund("78888889", "PENDING_APPROVAL");
+        jdbc.sql("""
+                insert into fund_representatives (first_name, last_name, email, phone, password_hash, fund_id)
+                values ('Pending', 'Representative', 'pending-rep@roles.test', '+380501112233', 'hash', ?)
+                """).param(fundId).update();
+        var representative = user("FUND_REPRESENTATIVE:pending-rep@roles.test").roles("FUND_REPRESENTATIVE");
+        long verified = data.insertRequest(userId, "NEW");
+
+        mockMvc.perform(get(URL + "/shared-pool").with(representative)).andExpect(status().isForbidden());
+        mockMvc.perform(get(URL).with(representative)).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.size()").value(0));
+        mockMvc.perform(get(URL + "/{id}", verified).with(representative)).andExpect(status().isForbidden());
+    }
+
+    @Test
     void readEndpoints_Anonymous_ShouldBeRejected() throws Exception {
         long requestId = data.insertRequest(userId, "NEW");
 

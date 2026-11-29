@@ -1,5 +1,6 @@
 package com.example.help_bridge.common.config;
 
+import com.example.help_bridge.common.security.filter.BlockedAccountFilter;
 import com.example.help_bridge.common.security.filter.JwtAuthenticationFilter;
 import com.example.help_bridge.common.security.filter.JwtLoginFilter;
 import com.example.help_bridge.common.security.service.JwtService;
@@ -101,12 +102,20 @@ public class SecurityConfiguration {
     @Bean
     @Order(3)
     public SecurityFilterChain webFilterChain(HttpSecurity http,
-                                              AuthenticationManager authenticationManager) throws Exception {
+                                              AuthenticationManager authenticationManager,
+                                              UserDetailsService userDetailsService,
+                                              org.springframework.beans.factory.ObjectProvider<com.example.help_bridge.fundraising.request.security.RequestAccessPolicy> requestAccessPolicy) throws Exception {
         return http
                 .authenticationManager(authenticationManager)
+                .addFilterAfter(new BlockedAccountFilter(userDetailsService),
+                        org.springframework.security.web.context.SecurityContextHolderFilter.class)
+                .addFilterAfter(new com.example.help_bridge.common.security.filter.UnapprovedFundFilter(requestAccessPolicy),
+                        BlockedAccountFilter.class)
                 .csrf(Customizer.withDefaults())
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/login", "/css/**", "/js/**", "/error", "/error/**").permitAll()
+                        .requestMatchers("/login", "/register", "/register/**", "/verify-email", "/resend-verification",
+                                "/forgot-password", "/reset-password", "/css/**", "/js/**", "/error", "/error/**").permitAll()
+                        .requestMatchers("/admin", "/admin/**").hasRole("SYSTEM_ADMIN")
                         .requestMatchers("/system-admins", "/system-admins/**", "/fund-representatives",
                                 "/fund-representatives/**", "/donors", "/donors/**", "/funds/new",
                                 "/funds/*/status", "/funds/*/delete").hasRole("SYSTEM_ADMIN")

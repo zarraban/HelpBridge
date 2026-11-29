@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import com.example.help_bridge.fundraising.fundraiser.service.FundraiserAssignmentService;
-import com.example.help_bridge.users.volunteer.service.VolunteerService;
+import com.example.help_bridge.fundraising.fundraiser.spi.FundTeam;
 
 @Controller
 @RequestMapping("/fundraisers")
@@ -33,7 +33,7 @@ public class FundraiserWebController {
     private final FundraiserService fundraisers;
     private final RequestService requests;
     private final FundraiserAssignmentService assignments;
-    private final VolunteerService volunteers;
+    private final FundTeam volunteers;
 
     @GetMapping("/{id}")
     public String details(@PathVariable Long id, Model model) {
@@ -48,9 +48,17 @@ public class FundraiserWebController {
                 var request = requests.getRequestById(fundraiser.requestId());
                 model.addAttribute("request", request);
                 if (request.fundId() != null) {
-                    var team = volunteers.getFundVolunteers(request.fundId());
-                    model.addAttribute("volunteerNames", team.stream().collect(Collectors.toMap(
+                    var team = volunteers.activeMembers(request.fundId());
+                    Map<Long, String> names = new java.util.HashMap<>(team.stream().collect(Collectors.toMap(
                             v -> v.id(), v -> v.firstName() + " " + v.lastName())));
+                    // Volunteers removed from the team still appear in the history, marked as inactive.
+                    var historical = assignments.getFundraiserAssignments(id).stream()
+                            .map(a -> a.volunteerId()).filter(java.util.Objects::nonNull)
+                            .filter(volunteerId -> !names.containsKey(volunteerId)).toList();
+                    if (!historical.isEmpty()) {
+                        volunteers.names(request.fundId(), historical).forEach(names::putIfAbsent);
+                    }
+                    model.addAttribute("volunteerNames", names);
                     model.addAttribute("canAssign", fundraiser.status() != FundraiserStatus.CLOSED);
                 }
                 model.addAttribute("assistanceTypes", requests.getAssistanceTypes());

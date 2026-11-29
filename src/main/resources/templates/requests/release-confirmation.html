@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Повернення заявки до пулу')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('requests')}"></nav>
+<main id="main-content" tabindex="-1">
+    <header th:replace="~{fragments/layout :: pageHeader(${'Повернути заявку №' + request.id + ' до пулу?'}, 'Заявку зможе взяти інший фонд.', ~{})}"></header>
+    <section class="card details-section">
+        <dl class="details-grid">
+            <div><dt>Установа</dt><dd th:text="${request.institutionName}"></dd></div>
+            <div><dt>Потрібна сума</dt><dd><span th:text="${#numbers.formatDecimal(request.amount, 1, 'WHITESPACE', 2, 'COMMA')}"></span> грн</dd></div>
+        </dl>
+        <p id="release-warning" class="alert alert-warning">Заявка знову стане «Новою» й повернеться до спільного пулу. Активні призначення волонтерів буде повернуто. Це неможливо зробити після того, як до збору додано докази.</p>
+        <form data-submit-once th:action="@{/requests/{id}/release(id=${request.id})}" method="post" aria-describedby="release-warning">
+            <div class="form-actions">
+                <a class="btn btn-secondary" th:href="@{/requests/{id}(id=${request.id})}">Скасувати</a>
+                <button type="submit" class="btn btn-danger">Так, повернути до пулу</button>
+            </div>
+            <p class="field-hint" data-submit-status role="status" hidden>Повертаємо заявку…</p>
+        </form>
+    </section>
+</main>
+</body>
+</html>

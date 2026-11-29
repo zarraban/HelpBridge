@@ -51,8 +51,12 @@ class FundraiserAccessIntegrationTest {
 
     @BeforeEach
     void seed() {
-        var ownFund = funds.save(new Fund("Own", "87654321", "Bank", "Address", "Address", "123", "own@fund.test", "https://fund.test", Map.of()));
-        var otherFund = funds.save(new Fund("Other", "87654322", "Bank", "Address", "Address", "123", "other@fund.test", "https://fund.test", Map.of()));
+        var ownFund = new Fund("Own", "87654321", "Bank", "Address", "Address", "123", "own@fund.test", "https://fund.test", Map.of());
+        ownFund.setStatus(com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED);
+        ownFund = funds.save(ownFund);
+        var otherFund = new Fund("Other", "87654322", "Bank", "Address", "Address", "123", "other@fund.test", "https://fund.test", Map.of());
+        otherFund.setStatus(com.example.help_bridge.fundraising.fund.entity.FundStatus.APPROVED);
+        otherFund = funds.save(otherFund);
         representatives.save(new FundRepresentative("Rep", "Test", "rep@access.test", "123", "hash", ownFund));
         var owner = users.save(new User("Owner", "Test", "owner@fundraiser.test", "hash"));
         own = createFundraiser(owner, ownFund);
@@ -380,7 +384,9 @@ class FundraiserAccessIntegrationTest {
 
     @Test
     void cabinetsAndMenusLinkToFundraisersForAuthorizedRoles() throws Exception {
-        for (String role : new String[]{"FUND_REPRESENTATIVE", "SYSTEM_ADMIN"}) {
+        mvc.perform(get("/home").accept("text/html").with(user("SYSTEM_ADMIN:rep@access.test").roles("SYSTEM_ADMIN")))
+                .andExpect(redirectedUrl("/admin"));
+        for (String role : new String[]{"FUND_REPRESENTATIVE"}) {
             mvc.perform(get("/home").accept("text/html").with(user(role + ":rep@access.test").roles(role)))
                     .andExpect(status().isOk()).andExpect(view().name("home"))
                     .andExpect(content().string(containsString("Робочі розділи")))

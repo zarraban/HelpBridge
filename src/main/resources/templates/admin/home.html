@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Кабінет адміністратора')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('admin')}"></nav>
+<main id="main-content" class="container">
+    <header th:replace="~{fragments/layout :: pageHeader('Кабінет адміністратора', 'Що чекає на ваше рішення.', ~{})}"></header>
+    <section class="card" aria-labelledby="todo-heading">
+        <h2 id="todo-heading">Потребує уваги</h2>
+        <ul>
+            <li><a th:href="@{/funds(status=PENDING_APPROVAL)}">Фонди на розгляді</a>: <strong id="pending-funds" th:text="${pendingFunds}"></strong></li>
+            <li><a th:href="@{/requests#verification}">Заявки на перевірці</a>: <strong id="pending-requests" th:text="${pendingRequests}"></strong></li>
+            <li><a th:href="@{/admin/audit(failedOnly=true)}">Невдалі операції за добу</a>: <strong id="failed-operations" th:text="${failedOperations}"></strong></li>
+            <li><a th:href="@{/admin/accounts}">Заблоковані облікові записи</a>: <strong id="blocked-accounts" th:text="${blockedAccounts}"></strong></li>
+        </ul>
+    </section>
+    <section class="card">
+        <h2>Розділи</h2>
+        <div class="form-actions">
+            <a class="btn" th:href="@{/funds}">Фонди</a>
+            <a class="btn btn-secondary" th:href="@{/requests}">Заявки</a>
+            <a class="btn btn-secondary" th:href="@{/fundraisers}">Збори</a>
+            <a class="btn btn-secondary" th:href="@{/admin/accounts}">Облікові записи</a>
+            <a class="btn btn-secondary" th:href="@{/admin/audit}">Журнал дій</a>
+            <a class="btn btn-secondary" th:href="@{/profile}">Мій профіль</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -42,21 +42,21 @@ public class VolunteerAssignmentActionWebController {
     @PostMapping("/complete")
     public String complete(@PathVariable Long assignmentId, @Valid @ModelAttribute("form") CompleteAssignmentForm form,
                            BindingResult errors, Model model, HttpServletResponse response, RedirectAttributes redirect) {
-        return save(assignmentId, true, form.closingComment(), errors, model, response, redirect);
+        return save(assignmentId, true, form.closingComment(), null, errors, model, response, redirect);
     }
 
     @PostMapping("/return")
     public String returnAssignment(@PathVariable Long assignmentId, @Valid @ModelAttribute("form") ReturnAssignmentForm form,
                                    BindingResult errors, Model model, HttpServletResponse response, RedirectAttributes redirect) {
-        return save(assignmentId, false, form.returnReason(), errors, model, response, redirect);
+        return save(assignmentId, false, form.returnReason(), form.shortfallAmount(), errors, model, response, redirect);
     }
 
-    private String save(Long id, boolean completing, String comment, BindingResult errors, Model model,
+    private String save(Long id, boolean completing, String comment, java.math.BigDecimal shortfall, BindingResult errors, Model model,
                         HttpServletResponse response, RedirectAttributes redirect) {
         if (!prepare(id, completing, model, response) || errors.hasErrors()) return FORM;
         try {
             if (completing) assignments.completeAssignment(id, new CompleteAssignmentRequest(comment));
-            else assignments.returnAssignment(id, new ReturnAssignmentRequest(comment));
+            else assignments.returnAssignment(id, new ReturnAssignmentRequest(comment, shortfall));
         } catch (InvalidAssignmentStateException exception) {
             response.setStatus(HttpServletResponse.SC_CONFLICT);
             model.addAttribute("actionable", false);

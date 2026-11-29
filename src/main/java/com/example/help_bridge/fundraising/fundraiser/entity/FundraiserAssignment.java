@@ -36,6 +36,10 @@ public class FundraiserAssignment {
     @Column(name = "closing_comment", length = 500)
     private String closingComment;
 
+    /** Amount still missing when the volunteer returned the assignment (null if not stated). */
+    @Column(name = "shortfall_amount", precision = 19, scale = 2)
+    private java.math.BigDecimal shortfallAmount;
+
     @OneToMany(mappedBy = "assignment", cascade = CascadeType.ALL)
     private List<Evidence> evidences = new ArrayList<>();
 

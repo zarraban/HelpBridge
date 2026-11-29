@@ -11,7 +11,7 @@ public enum RequestStatus {
         return switch (this) {
             case PENDING_VERIFICATION -> next == NEW || next == REJECTED;
             case NEW -> next == IN_PROGRESS;
-            case IN_PROGRESS -> next == CLOSED;
+            case IN_PROGRESS -> next == CLOSED || next == NEW;
             case CLOSED, REJECTED -> false;
         };
     }
