@@ -44,6 +44,14 @@ public class Request {
     @Column(nullable = false)
     private String applicationNumber;
 
+    /** Official e-mail or phone of the institution that can confirm the circumstances (null on old requests). */
+    @Column(name = "institution_contact", length = 150)
+    private String institutionContact;
+
+    /** Anything else that helps the check: event date, reference number of an appeal, and so on (optional). */
+    @Column(name = "additional_info", length = 1000)
+    private String additionalInfo;
+
     @Column(nullable = false)
     private boolean dataProcessingConsent;
 
@@ -86,6 +94,26 @@ public class Request {
         this.dataProcessingConsent = dataProcessingConsent;
         this.createdAt = LocalDateTime.now();
         this.status = RequestStatus.PENDING_VERIFICATION;
+    }
+
+    public Request(User requester, AssistanceType assistanceType, BigDecimal amount, LocalDate deadline,
+                   String situationDescription, String needDescription,
+                   String institutionName, String applicationNumber,
+                   boolean dataProcessingConsent, String institutionContact, String additionalInfo) {
+        this(requester, assistanceType, amount, deadline, situationDescription, needDescription,
+                institutionName, applicationNumber, dataProcessingConsent);
+        this.institutionContact = institutionContact;
+        this.additionalInfo = additionalInfo;
+    }
+
+    public void updateDetails(AssistanceType assistanceType, BigDecimal amount, LocalDate deadline,
+                              String situationDescription, String needDescription,
+                              String institutionName, String applicationNumber,
+                              String institutionContact, String additionalInfo) {
+        updateDetails(assistanceType, amount, deadline, situationDescription, needDescription,
+                institutionName, applicationNumber);
+        this.institutionContact = institutionContact;
+        this.additionalInfo = additionalInfo;
     }
 
     public void updateDetails(AssistanceType assistanceType, BigDecimal amount, LocalDate deadline,
@@ -175,6 +203,8 @@ public class Request {
     public String getSituationDescription() { return situationDescription; }
     public String getNeedDescription() { return needDescription; }
     public String getInstitutionName() { return institutionName; }
+    public String getInstitutionContact() { return institutionContact; }
+    public String getAdditionalInfo() { return additionalInfo; }
     public String getApplicationNumber() { return applicationNumber; }
     public boolean isDataProcessingConsent() { return dataProcessingConsent; }
     public LocalDateTime getCreatedAt() { return createdAt; }

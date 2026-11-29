@@ -243,7 +243,7 @@ class RequestRolesIntegrationTest {
                   "deadline": "%s",
                   "situationDescription": "Оновлений опис ситуації",
                   "needDescription": "Оновлений опис потреби",
-                  "institutionName": "Нова лікарня",
+                  "institutionName": "Нова лікарня", "institutionContact":"contact@test.org",
                   "applicationNumber": "APP-2026-0002"
                 }
                 """.formatted(LocalDate.now().plusMonths(4));

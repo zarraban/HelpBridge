@@ -51,6 +51,11 @@ public class CreateRequestPage {
 
     public CreateRequestPage fillInstitutionName(String text) {
         page.locator("#institutionName").fill(text);
+        return fillInstitutionContact("contact@test.org");
+    }
+
+    public CreateRequestPage fillInstitutionContact(String text) {
+        page.locator("#institutionContact").fill(text);
         return this;
     }
 

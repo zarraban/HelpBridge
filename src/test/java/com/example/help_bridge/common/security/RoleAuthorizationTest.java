@@ -48,6 +48,7 @@ class RoleAuthorizationTest {
 
     private static final Set<AccountType> ADMIN = EnumSet.of(AccountType.SYSTEM_ADMIN);
     private static final Set<AccountType> ADMIN_OR_REP = EnumSet.of(AccountType.SYSTEM_ADMIN, AccountType.FUND_REPRESENTATIVE);
+    private static final Set<AccountType> ADMIN_REP_OR_VOLUNTEER = EnumSet.of(AccountType.SYSTEM_ADMIN, AccountType.FUND_REPRESENTATIVE, AccountType.VOLUNTEER);
     private static final Set<AccountType> REP = EnumSet.of(AccountType.FUND_REPRESENTATIVE);
     private static final Set<AccountType> VOLUNTEER_OR_REP = EnumSet.of(AccountType.VOLUNTEER, AccountType.FUND_REPRESENTATIVE);
     private static final Set<AccountType> ADMIN_OR_APPLICANT = EnumSet.of(AccountType.SYSTEM_ADMIN, AccountType.APPLICANT);
@@ -116,7 +117,7 @@ class RoleAuthorizationTest {
 
                 new Endpoint(HttpMethod.POST, "/api/fundraiser/" + ID + "/close", null, ADMIN_OR_REP),
                 new Endpoint(HttpMethod.POST, "/api/fundraiser/mail", """
-                        {"fundraiserId":9999,"subjectOfMail":"Subject","message":"Message"}""", ADMIN_OR_REP),
+                        {"fundraiserId":9999,"subjectOfMail":"Subject","message":"Message"}""", ADMIN_REP_OR_VOLUNTEER),
                 new Endpoint(HttpMethod.POST, "/api/fundraisers/" + ID + "/assignments", """
                         {"volunteerId":9999}""", REP),
 
@@ -132,11 +133,11 @@ class RoleAuthorizationTest {
                 new Endpoint(HttpMethod.GET, "/api/v1/requests/shared-pool", null, ADMIN_OR_REP),
                 new Endpoint(HttpMethod.POST, "/api/v1/requests", """
                         {"userId":9999,"assistanceType":"MEDICAL","amount":1500.00,"deadline":"2099-01-15",
-                         "situationDescription":"s","needDescription":"n","institutionName":"inst",
+                         "situationDescription":"s","needDescription":"n","institutionName":"inst", "institutionContact":"contact@test.org",
                          "applicationNumber":"A-1","dataProcessingConsent":true}""", ADMIN_OR_APPLICANT),
                 new Endpoint(HttpMethod.PUT, "/api/v1/requests/" + ID, """
                         {"assistanceType":"MEDICAL","amount":2000.00,"deadline":"2099-02-01",
-                         "situationDescription":"s","needDescription":"n","institutionName":"inst",
+                         "situationDescription":"s","needDescription":"n","institutionName":"inst", "institutionContact":"contact@test.org",
                          "applicationNumber":"A-1"}""", ADMIN_OR_APPLICANT),
                 new Endpoint(HttpMethod.DELETE, "/api/v1/requests/" + ID, null, ADMIN_OR_APPLICANT),
                 new Endpoint(HttpMethod.GET, "/api/v1/requests/" + ID + "/documents", null, REQUEST_READERS),

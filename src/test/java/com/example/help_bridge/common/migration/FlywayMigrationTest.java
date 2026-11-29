@@ -78,6 +78,10 @@ class FlywayMigrationTest {
                     .query(Long.class).single()).isEqualTo(1);
             assertThat(jdbc.sql("select count(*) from information_schema.columns where column_name = 'blocked' and table_name in ('users','fund_representatives','volunteers')")
                     .query(Long.class).single()).isEqualTo(3);
+            assertThat(jdbc.sql("select count(*) from information_schema.columns where table_name = 'requests' and column_name in ('institution_contact','additional_info')")
+                    .query(Long.class).single()).isEqualTo(2);
+            assertThat(jdbc.sql("select count(*) from information_schema.columns where table_name = 'evidences' and column_name in ('report_title','report_description','report_url')")
+                    .query(Long.class).single()).isEqualTo(3);
             // CANCELLED fundraisers must be accepted by the status check
             jdbc.sql("insert into fundraiser (status, created_at) values ('CANCELLED', now())").update();
         }

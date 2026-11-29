@@ -59,7 +59,9 @@ public class RequestServiceImpl implements RequestService {
                 dto.needDescription(),
                 dto.institutionName(),
                 dto.applicationNumber(),
-                dto.dataProcessingConsent()
+                dto.dataProcessingConsent(),
+                clean(dto.institutionContact()),
+                clean(dto.additionalInfo())
         );
 
         return RequestMapper.toResponse(requestRepository.save(request));
@@ -147,7 +149,9 @@ public class RequestServiceImpl implements RequestService {
                 dto.situationDescription(),
                 dto.needDescription(),
                 dto.institutionName(),
-                dto.applicationNumber()
+                dto.applicationNumber(),
+                clean(dto.institutionContact()),
+                clean(dto.additionalInfo())
         );
 
         return RequestMapper.toResponse(requestRepository.save(request));
@@ -176,5 +180,9 @@ public class RequestServiceImpl implements RequestService {
     private AssistanceType findAssistanceType(String code) {
         return assistanceTypeRepository.findById(code)
                 .orElseThrow(() -> new InvalidAssistanceTypeException(code));
+    }
+
+    private static String clean(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

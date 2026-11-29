@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Digits;
 import org.springframework.format.annotation.DateTimeFormat;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -44,7 +45,15 @@ public record EditRequestForm(
 
         @NotBlank(message = "Вкажіть номер заяви")
         @Size(max = 100, message = "Номер заяви занадто довгий (максимум 100 символів)")
-        String applicationNumber
+        String applicationNumber,
+
+        @NotBlank(message = "Вкажіть email або телефон установи")
+        @Size(max = 150, message = "Контакт установи занадто довгий (максимум 150 символів)")
+        @Pattern(regexp = "^(\\+?[0-9][0-9 ()\\-]{5,18}[0-9]|[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,})$", message = "Вкажіть коректний email або телефон установи")
+        String institutionContact,
+
+        @Size(max = 1000, message = "Додаткова інформація занадто довга (максимум 1000 символів)")
+        String additionalInfo
 ) {
     public static EditRequestForm from(RequestResponse request) {
         String other = null;
@@ -57,7 +66,8 @@ public record EditRequestForm(
             }
         }
         return new EditRequestForm(request.assistanceType(), other, request.amount(), request.deadline(),
-                request.situationDescription(), need, request.institutionName(), request.applicationNumber());
+                request.situationDescription(), need, request.institutionName(), request.applicationNumber(),
+                request.institutionContact(), request.additionalInfo());
     }
 
     public boolean requiresOtherText() { return "OTHER".equals(assistanceType); }
@@ -65,6 +75,6 @@ public record EditRequestForm(
     public UpdateRequestRequest toDto() {
         String need = requiresOtherText() ? "[Інше: " + otherAssistanceType.trim() + "] " + needDescription : needDescription;
         return new UpdateRequestRequest(assistanceType, amount, deadline, situationDescription,
-                need, institutionName, applicationNumber);
+                need, institutionName, applicationNumber, institutionContact, additionalInfo);
     }
 }

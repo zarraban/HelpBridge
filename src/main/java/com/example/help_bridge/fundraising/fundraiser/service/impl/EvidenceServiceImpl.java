@@ -50,6 +50,9 @@ public class EvidenceServiceImpl implements EvidenceService {
         evidence.setReceiptNumber(request.receiptNumber());
         evidence.setAttachmentUrl(request.attachmentUrl());
         evidence.setRecipientFeedback(request.recipientFeedback());
+        evidence.setReportTitle(blankToNull(request.reportTitle()));
+        evidence.setReportDescription(blankToNull(request.reportDescription()));
+        evidence.setReportUrl(blankToNull(request.reportUrl()));
         evidence.setCreatedAt(LocalDateTime.now());
 
         boolean isValid = false;
@@ -96,7 +99,14 @@ public class EvidenceServiceImpl implements EvidenceService {
                 e.getReceiptNumber(),
                 e.getRecipientFeedback(),
                 e.getAttachmentUrl(),
-                e.getCreatedAt()
+                e.getCreatedAt(),
+                e.getReportTitle(),
+                e.getReportDescription(),
+                e.getReportUrl()
         );
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

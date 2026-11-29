@@ -338,7 +338,7 @@ class RequestLifecycleIntegrationTest {
                   "deadline": "%s",
                   "situationDescription": "Потрібне термінове лікування після травми",
                   "needDescription": "Оплата операції та реабілітації",
-                  "institutionName": "Київська міська лікарня №1",
+                  "institutionName": "Київська міська лікарня №1", "institutionContact":"contact@test.org",
                   "applicationNumber": "APP-2026-0001",
                   "dataProcessingConsent": true
                 }

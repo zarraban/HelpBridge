@@ -1,0 +1,188 @@
+package com.example.help_bridge.users.donor.web;
+
+import com.example.help_bridge.common.web.ManagementPages;
+import com.example.help_bridge.common.web.ManagementPages.Row;
+import com.example.help_bridge.fundraising.fundraiser.dto.request.SendMailingRequest;
+import com.example.help_bridge.fundraising.fundraiser.exception.FundraiserNotFoundException;
+import com.example.help_bridge.fundraising.fundraiser.service.FundraiserService;
+import com.example.help_bridge.users.donor.exception.DonorNotFoundException;
+import com.example.help_bridge.users.donor.service.FundraiserDonorService;
+import com.example.help_bridge.users.donor.service.FundraiserDonorService.DonorDetails;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
+
+import static com.example.help_bridge.common.web.ManagementPages.field;
+
+/** A volunteer keeps the donor list of the fundraisers they work on and mails it. */
+@Controller
+@RequestMapping("/my/fundraisers/{fundraiserId}")
+@PreAuthorize("hasRole('VOLUNTEER')")
+@RequiredArgsConstructor
+public class VolunteerDonorWebController {
+
+    private final FundraiserDonorService donors;
+    private final FundraiserService fundraisers;
+
+    public record DonorForm(
+            @NotBlank(message = "Вкажіть ім’я") @Size(min = 2, max = 100, message = "Ім’я має містити від 2 до 100 символів") String firstName,
+            @NotBlank(message = "Вкажіть прізвище") @Size(min = 2, max = 100, message = "Прізвище має містити від 2 до 100 символів") String lastName,
+            @NotBlank(message = "Вкажіть email") @Email(message = "Вкажіть коректний email") String email,
+            @Pattern(regexp = "^$|^\\+?[0-9]{10,15}$", message = "Вкажіть коректний телефон") String phone) {
+        DonorDetails details() {
+            return new DonorDetails(firstName, lastName, email, phone);
+        }
+    }
+
+    public record MailForm(@NotBlank @Size(max = 150) String subject, @NotBlank @Size(max = 5000) String message) {}
+
+    @GetMapping("/donors")
+    public String list(@PathVariable Long fundraiserId, Model model, RedirectAttributes redirect) {
+        try {
+            var rows = donors.list(fundraiserId).stream()
+                    .map(d -> new Row(d.id(), List.of(d.firstName(), d.lastName(), d.email(), d.phone() == null ? "" : d.phone())))
+                    .toList();
+            model.addAttribute("backUrl", "/my/fundraisers/" + fundraiserId);
+            model.addAttribute("mailUrl", "/my/fundraisers/" + fundraiserId + "/mail");
+            return ManagementPages.list(model, "Донори збору №" + fundraiserId, path(fundraiserId),
+                    List.of("Ім’я", "Прізвище", "Email", "Телефон"), rows);
+        } catch (FundraiserNotFoundException | AccessDeniedException e) {
+            return unavailable(redirect);
+        }
+    }
+
+    @GetMapping("/donors/new")
+    public String newForm(@PathVariable Long fundraiserId, Model model, RedirectAttributes redirect) {
+        try {
+            donors.list(fundraiserId);
+        } catch (FundraiserNotFoundException | AccessDeniedException e) {
+            return unavailable(redirect);
+        }
+        model.addAttribute("form", new DonorForm("", "", "", ""));
+        return formPage("Додати донора", path(fundraiserId) + "/new", fundraiserId, model);
+    }
+
+    @PostMapping("/donors/new")
+    public String create(@PathVariable Long fundraiserId, @Valid @ModelAttribute("form") DonorForm form,
+                         BindingResult errors, Model model, RedirectAttributes redirect) {
+        if (errors.hasErrors()) return formPage("Додати донора", path(fundraiserId) + "/new", fundraiserId, model);
+        try {
+            donors.add(fundraiserId, form.details());
+        } catch (FundraiserNotFoundException | AccessDeniedException e) {
+            return unavailable(redirect);
+        }
+        redirect.addFlashAttribute("message", "Донора додано.");
+        return "redirect:" + path(fundraiserId);
+    }
+
+    @GetMapping("/donors/{id}/edit")
+    public String editForm(@PathVariable Long fundraiserId, @PathVariable Long id, Model model, RedirectAttributes redirect) {
+        try {
+            var d = donors.get(fundraiserId, id);
+            model.addAttribute("form", new DonorForm(d.firstName(), d.lastName(), d.email(), d.phone() == null ? "" : d.phone()));
+            return formPage("Редагувати донора", path(fundraiserId) + "/" + id + "/edit", fundraiserId, model);
+        } catch (DonorNotFoundException | FundraiserNotFoundException | AccessDeniedException e) {
+            return unavailable(redirect);
+        }
+    }
+
+    @PostMapping("/donors/{id}/edit")
+    public String edit(@PathVariable Long fundraiserId, @PathVariable Long id,
+                       @Valid @ModelAttribute("form") DonorForm form, BindingResult errors,
+                       Model model, RedirectAttributes redirect) {
+        if (errors.hasErrors()) return formPage("Редагувати донора", path(fundraiserId) + "/" + id + "/edit", fundraiserId, model);
+        try {
+            donors.update(fundraiserId, id, form.details());
+        } catch (DonorNotFoundException | FundraiserNotFoundException | AccessDeniedException e) {
+            return unavailable(redirect);
+        }
+        redirect.addFlashAttribute("message", "Зміни збережено.");
+        return "redirect:" + path(fundraiserId);
+    }
+
+    @GetMapping("/donors/{id}/delete")
+    public String deleteConfirmation(@PathVariable Long fundraiserId, @PathVariable Long id, Model model, RedirectAttributes redirect) {
+        try {
+            var d = donors.get(fundraiserId, id);
+            return ManagementPages.delete(model, d.firstName() + " " + d.lastName(),
+                    path(fundraiserId) + "/" + id + "/delete", path(fundraiserId));
+        } catch (DonorNotFoundException | FundraiserNotFoundException | AccessDeniedException e) {
+            return unavailable(redirect);
+        }
+    }
+
+    @PostMapping("/donors/{id}/delete")
+    public String delete(@PathVariable Long fundraiserId, @PathVariable Long id, RedirectAttributes redirect) {
+        try {
+            donors.delete(fundraiserId, id);
+        } catch (DonorNotFoundException | FundraiserNotFoundException | AccessDeniedException e) {
+            return unavailable(redirect);
+        }
+        redirect.addFlashAttribute("message", "Донора видалено.");
+        return "redirect:" + path(fundraiserId);
+    }
+
+    @GetMapping("/mail")
+    public String mailForm(@PathVariable Long fundraiserId, Model model, RedirectAttributes redirect) {
+        try {
+            boolean noRecipients = donors.list(fundraiserId).isEmpty();
+            model.addAttribute("form", new MailForm(null, null));
+            return mailPage(fundraiserId, noRecipients, model);
+        } catch (FundraiserNotFoundException | AccessDeniedException e) {
+            return unavailable(redirect);
+        }
+    }
+
+    @PostMapping("/mail")
+    public String send(@PathVariable Long fundraiserId, @Valid @ModelAttribute("form") MailForm form,
+                       BindingResult errors, Model model, RedirectAttributes redirect) {
+        try {
+            boolean noRecipients = donors.list(fundraiserId).isEmpty();
+            if (noRecipients || errors.hasErrors()) return mailPage(fundraiserId, noRecipients, model);
+            fundraisers.sendMailToDonors(new SendMailingRequest(fundraiserId, form.subject(), form.message()));
+        } catch (FundraiserNotFoundException | AccessDeniedException e) {
+            return unavailable(redirect);
+        }
+        redirect.addFlashAttribute("message", "Розсилку поставлено в чергу.");
+        return "redirect:/my/fundraisers/" + fundraiserId;
+    }
+
+    private String mailPage(Long fundraiserId, boolean noRecipients, Model model) {
+        model.addAttribute("noRecipients", noRecipients);
+        model.addAttribute("submitLabel", "Поставити в чергу");
+        return ManagementPages.form(model, "Розсилка донорам збору №" + fundraiserId,
+                "/my/fundraisers/" + fundraiserId + "/mail", path(fundraiserId),
+                field("subject", "Тема"), field("message", "Повідомлення", "textarea"));
+    }
+
+    private String formPage(String title, String action, Long fundraiserId, Model model) {
+        return ManagementPages.form(model, title, action, path(fundraiserId),
+                field("firstName", "Ім’я"), field("lastName", "Прізвище"),
+                field("email", "Електронна пошта", "email"), field("phone", "Телефон", "tel"));
+    }
+
+    private static String path(Long fundraiserId) {
+        return "/my/fundraisers/" + fundraiserId + "/donors";
+    }
+
+    private static String unavailable(RedirectAttributes redirect) {
+        redirect.addFlashAttribute("error", "Збір або донор недоступні. Перевірте свої призначення.");
+        return "redirect:/my/assignments";
+    }
+}

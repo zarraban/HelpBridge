@@ -40,7 +40,16 @@ public class VolunteerWorkspaceService {
         VolunteerFundraiserResponse.RequestSummary summary = fundraiser.requestId() == null ? null
                 : requests.findById(fundraiser.requestId()).map(request -> new VolunteerFundraiserResponse.RequestSummary(
                         request.getAssistanceType().getName(), request.getAmount(), request.getDeadline(),
-                        request.getInstitutionName(), request.getNeedDescription())).orElse(null);
+                        request.getInstitutionName(), request.getNeedDescription(),
+                        request.getInstitutionContact(), request.getAdditionalInfo(),
+                        request.getRequester().getFirstName() + " " + request.getRequester().getLastName(),
+                        request.getRequester().getPhone(), request.getRequester().getEmail(),
+                        request.getSituationDescription(), request.getApplicationNumber(),
+                        request.getDocuments().stream()
+                                .map(d -> new VolunteerFundraiserResponse.DocumentLink(d.getFileName(),
+                                        com.example.help_bridge.fundraising.request.DocumentUrl.isSafeWebUrl(d.getFileUrl())
+                                                ? d.getFileUrl().trim() : null))
+                                .toList())).orElse(null);
         return new VolunteerFundraiserResponse(fundraiser, summary, ownAssignments);
     }
 }

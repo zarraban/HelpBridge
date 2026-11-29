@@ -42,7 +42,7 @@ public class FundraiserController {
                 .body(result.getContent());
     }
 
-    @PreAuthorize("hasAnyRole('SYSTEM_ADMIN', 'FUND_REPRESENTATIVE')")
+    @PreAuthorize("hasAnyRole('SYSTEM_ADMIN', 'FUND_REPRESENTATIVE', 'VOLUNTEER')")
     @PostMapping("/mail")
     public ResponseEntity<SendMailingResponse> sendMailToDonors(
             @RequestBody @Valid SendMailingRequest request
