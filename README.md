@@ -4,6 +4,8 @@
 
 - `instance-metrics` виконується щогодини на кожному інстансі. Лог містить завантаження CPU процесу, використання heap JVM, вільне місце на диску робочої директорії та час роботи.
 - `request-verification-reminder` виконується щогодини на п'ятій хвилині. Якщо є заявки `PENDING_VERIFICATION` віком понад 24 години, завдання пише в лог їх кількість і шлях `/requests`. ShedLock координує виконання через спільну БД.
+- `request-document-links` виконується щогодини на десятій хвилині на кожному інстансі. Перевіряє формат збережених URL документів заявок за тим самим правилом, яке використовує вебінтерфейс. У лог потрапляють лише кількість перевірених і некоректних посилань. Завдання не звертається до зовнішніх сайтів.
+- `fundraiser-assignment-reminder` виконується щогодини на п'ятнадцятій хвилині із ShedLock. Записує в лог кількість зборів зі статусом `PENDING_ASSIGNMENT`, які чекають понад 24 години від створення або від останнього повернення призначення, і шлях `/fundraisers`.
 
 У dev таблицю `shedlock` створює Spring із `src/main/resources/schema.sql`. Для PostgreSQL виконайте цей SQL-скрипт один раз перед запуском і підключіть обидва інстанси до тієї самої БД з однаковим часовим поясом JVM.
 
@@ -14,7 +16,13 @@
 --helpbridge.scheduling.request-reminder.cron="*/10 * * * * *"
 --helpbridge.scheduling.request-reminder.pending-age=PT1M
 --helpbridge.scheduling.request-reminder.lock-at-least-for=PT5S
+--helpbridge.scheduling.document-links.cron="*/10 * * * * *"
+--helpbridge.scheduling.fundraiser-reminder.cron="*/10 * * * * *"
+--helpbridge.scheduling.fundraiser-reminder.pending-age=PT1M
+--helpbridge.scheduling.fundraiser-reminder.lock-at-least-for=PT5S
 ```
+
+Для перевірки другої пари завдань додайте документ до тестової заявки й залиште окремий збір без призначення понад хвилину. Після запуску перевірка посилань з'явиться в логах обох інстансів, а нагадування про збір — в одному за цикл.
 
 ## Підсистема аудиту: збереження (лекція 10)
 

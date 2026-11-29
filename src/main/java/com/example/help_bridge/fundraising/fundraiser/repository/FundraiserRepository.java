@@ -1,7 +1,10 @@
 package com.example.help_bridge.fundraising.fundraiser.repository;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
+import com.example.help_bridge.fundraising.fundraiser.entity.AssignmentStatus;
+import com.example.help_bridge.fundraising.fundraiser.entity.FundraiserStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import com.example.help_bridge.fundraising.fundraiser.entity.Fundraiser;
@@ -27,4 +30,16 @@ public interface FundraiserRepository extends JpaRepository<Fundraiser, Long> {
     Optional<Fundraiser> findFirstByRequestIdOrderByIdAsc(Long requestId);
 
     boolean existsByRequestId(Long requestId);
+
+    @Query("""
+            SELECT COUNT(f) FROM Fundraiser f
+            WHERE f.status = :pendingStatus AND f.createdAt < :cutoff
+              AND NOT EXISTS (
+                  SELECT a.id FROM FundraiserAssignment a
+                  WHERE a.fundraiser = f AND a.status = :returnedStatus AND a.finishedAt >= :cutoff
+              )
+            """)
+    long countAwaitingAssignmentSinceBefore(@Param("pendingStatus") FundraiserStatus pendingStatus,
+                                            @Param("returnedStatus") AssignmentStatus returnedStatus,
+                                            @Param("cutoff") LocalDateTime cutoff);
 }
