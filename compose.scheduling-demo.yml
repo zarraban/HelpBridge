@@ -1,0 +1,84 @@
+name: helpbridge-scheduling-demo
+
+x-app-env: &app-env
+  SPRING_PROFILES_ACTIVE: prod
+  SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/helpbridge_demo
+  SPRING_DATASOURCE_USERNAME: demo
+  SPRING_DATASOURCE_PASSWORD: demo-local-only
+  JWT_SECRET: scheduling-demo-local-only-secret-not-for-production
+  JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+  SPRING_APPLICATION_JSON: >-
+    {
+      "helpbridge.mailing.enabled": true,
+      "helpbridge.mailing.from": "sender@example.test",
+      "spring.mail.host": "smtp",
+      "spring.mail.port": 1025,
+      "helpbridge.scheduling.instance-metrics.cron": "*/15 * * * * *",
+      "helpbridge.scheduling.request-reminder.cron": "*/15 * * * * *",
+      "helpbridge.scheduling.request-reminder.lock-at-least-for": "PT10S",
+      "helpbridge.scheduling.document-links.cron": "*/15 * * * * *",
+      "helpbridge.scheduling.fundraiser-reminder.cron": "*/15 * * * * *",
+      "helpbridge.scheduling.fundraiser-reminder.lock-at-least-for": "PT10S",
+      "helpbridge.scheduling.mailing-queue.cron": "*/15 * * * * *",
+      "helpbridge.scheduling.mailing-delivery.cron": "*/15 * * * * *",
+      "helpbridge.scheduling.mailing-delivery.lock-at-least-for": "PT10S"
+    }
+
+x-app: &app
+  build: .
+  healthcheck:
+    test: [CMD, curl, -fsS, http://localhost:8080/actuator/health]
+    interval: 3s
+    timeout: 5s
+    retries: 40
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: helpbridge_demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo-local-only
+    volumes:
+      - demo_db:/var/lib/postgresql/data
+      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/00-shedlock.sql:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, demo, -d, helpbridge_demo]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  smtp:
+    image: python:3.13-alpine
+    command: [python, -u, /demo/smtp.py]
+    volumes:
+      - ./deploy/scheduling-demo/smtp.py:/demo/smtp.py:ro
+    healthcheck:
+      test: [CMD, python, -c, "import socket; socket.create_connection(('127.0.0.1', 1025), 2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+  app-1:
+    <<: *app
+    environment:
+      <<: *app-env
+      HELPBRIDGE_SCHEDULING_INSTANCE_ID: app-1
+    ports:
+      - "127.0.0.1:18081:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      smtp:
+        condition: service_healthy
+  app-2:
+    <<: *app
+    environment:
+      <<: *app-env
+      HELPBRIDGE_SCHEDULING_INSTANCE_ID: app-2
+    ports:
+      - "127.0.0.1:18082:8080"
+    depends_on:
+      app-1:
+        condition: service_healthy
+
+volumes:
+  demo_db:
