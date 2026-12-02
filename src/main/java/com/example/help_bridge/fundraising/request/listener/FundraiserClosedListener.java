@@ -24,7 +24,6 @@ public class FundraiserClosedListener {
         this.eventPublisher = eventPublisher;
     }
 
-    /** Runs in the closing transaction, so the fundraiser and its request are closed atomically. */
     @EventListener
     public void onFundraiserClosed(FundraiserClosedEvent event) {
         if (event.requestId() == null) {

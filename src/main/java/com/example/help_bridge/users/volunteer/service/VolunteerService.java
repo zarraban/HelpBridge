@@ -15,9 +15,5 @@ public interface VolunteerService {
     VolunteerResponse updateVolunteer(UpdateVolunteerCommand command);
     void removeVolunteer(Long fundId, Long volunteerId);
 
-    /**
-     * Display names of the given volunteers of a fund, removed ones included (marked as inactive), so the history
-     * of who worked on a fundraiser keeps showing real names.
-     */
     java.util.Map<Long, String> getVolunteerNames(Long fundId, java.util.Collection<Long> volunteerIds);
 }

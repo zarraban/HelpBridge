@@ -29,7 +29,6 @@ public class LoginController {
                     model.addAttribute("loginAccountType", AccountType.fromString(parts[0]).name());
                     model.addAttribute("loginEmail", parts[1].trim());
                 } catch (org.springframework.security.core.userdetails.UsernameNotFoundException ignored) {
-                    // An unsupported account type is not offered in the form.
                 }
             }
         }

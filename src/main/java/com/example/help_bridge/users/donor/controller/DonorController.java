@@ -65,8 +65,6 @@ public class DonorController {
     public ResponseEntity<DonorResponse> deleteDonorById(
             @PathVariable("id") Long donorId
     ) {
-        // 404 - if there is no such entity to delete
-        // 204 - if we have deleted successfully the record
         return ResponseEntity.ok(donorService.deleteDonorById(donorId));
     }
 

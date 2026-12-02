@@ -14,10 +14,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-/**
- * Ends the session of a person whose account was blocked while they were signed in,
- * so a block by an administrator takes effect on the next request and not at the next login.
- */
 public class BlockedAccountFilter extends OncePerRequestFilter {
 
     private final UserDetailsService userDetailsService;
@@ -45,8 +41,6 @@ public class BlockedAccountFilter extends OncePerRequestFilter {
             var user = userDetailsService.loadUserByUsername(username);
             return user == null || (user.isEnabled() && user.isAccountNonLocked());
         } catch (UsernameNotFoundException e) {
-            // A removed account has nothing left to read: every lookup of its data already fails, so only
-            // accounts that exist and are switched off are signed out here.
             return true;
         }
     }

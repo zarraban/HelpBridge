@@ -12,11 +12,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
-/**
- * Single place that closes a fundraiser, so every way of closing it (representative/admin or the volunteer
- * completing the last assignment) ends in the same state: fundraiser CLOSED, active assignments COMPLETED
- * and the related request CLOSED (via {@link FundraiserClosedEvent}). Access checks are the caller's job.
- */
 @Component
 @RequiredArgsConstructor
 public class FundraiserCloser {

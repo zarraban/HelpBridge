@@ -93,14 +93,11 @@ public class VolunteerServiceImpl implements VolunteerService {
             throw new DuplicateVolunteerException("Volunteer with phone number '" + command.phone() + "' already exists");
         });
 
-        // email і телефон належать двом різним неактивним записам — не можна однозначно відновити
         if (byEmail.isPresent() && byPhone.isPresent()
                 && !byEmail.get().getId().equals(byPhone.get().getId())) {
             throw new DuplicateVolunteerException("Email (" + byEmail.get().getId() + ") and phone number (" + byPhone.get().getPhone() + ") belong to different volunteers");
         }
 
-        // The address must not belong to any other account on the platform; only the removed
-        // volunteer being restored may keep it.
         Long restoredId = byEmail.or(() -> byPhone).map(Volunteer::getId).orElse(null);
         if (emailPolicy.isTakenByAnother(email, AccountType.VOLUNTEER, restoredId)) {
             throw new DuplicateVolunteerException("An account with email '" + email + "' already exists");

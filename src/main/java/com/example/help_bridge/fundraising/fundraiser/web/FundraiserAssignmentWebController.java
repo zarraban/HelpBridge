@@ -6,6 +6,7 @@ import com.example.help_bridge.fundraising.fundraiser.entity.FundraiserStatus;
 import com.example.help_bridge.fundraising.fundraiser.exception.InvalidAssignmentStateException;
 import com.example.help_bridge.fundraising.fundraiser.service.FundraiserAssignmentService;
 import com.example.help_bridge.fundraising.fundraiser.service.FundraiserService;
+import com.example.help_bridge.fundraising.fundraiser.service.VolunteerRecommendationService;
 import com.example.help_bridge.fundraising.request.service.RequestService;
 import com.example.help_bridge.fundraising.fundraiser.spi.FundTeam;
 import jakarta.servlet.http.HttpServletResponse;
@@ -29,6 +30,7 @@ public class FundraiserAssignmentWebController {
     private final FundraiserAssignmentService assignments;
     private final RequestService requests;
     private final FundTeam volunteers;
+    private final VolunteerRecommendationService recommendations;
 
     @GetMapping("/new")
     public String form(@PathVariable Long fundraiserId, Model model) {
@@ -63,7 +65,7 @@ public class FundraiserAssignmentWebController {
         return "redirect:/fundraisers/" + fundraiserId + "#assignments";
     }
 
-    private List<FundTeam.Member> prepare(Long id, Model model) {
+    private List<VolunteerRecommendationService.Candidate> prepare(Long id, Model model) {
         var fundraiser = fundraisers.getFundraiserById(id);
         var history = assignments.getFundraiserAssignments(id);
         var activeIds = history.stream().filter(a -> a.status() == AssignmentStatus.ACTIVE)
@@ -71,11 +73,12 @@ public class FundraiserAssignmentWebController {
         Long fundId = fundraiser.requestId() == null ? null : requests.getRequestById(fundraiser.requestId()).fundId();
         var available = fundId == null ? List.<FundTeam.Member>of()
                 : volunteers.activeMembers(fundId).stream().filter(v -> !activeIds.contains(v.id())).toList();
+        var ranked = recommendations.rank(available);
         model.addAttribute("fundraiser", fundraiser);
-        model.addAttribute("availableVolunteers", available);
+        model.addAttribute("availableVolunteers", ranked);
         model.addAttribute("closed", fundraiser.status() == FundraiserStatus.CLOSED);
         model.addAttribute("canAssign", fundraiser.status() != FundraiserStatus.CLOSED && !available.isEmpty());
         model.addAttribute("fundId", fundId);
-        return available;
+        return ranked;
     }
 }

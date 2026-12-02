@@ -74,13 +74,11 @@ public class RequestAccessPolicy {
             }
         }
 
-        /** Someone who works for a fund (its approved representative) or the platform's administrator. */
         public void requireFundView(Long fundId) {
             if (isAdmin()) return;
             requireApprovedRepresentative(fundId);
         }
 
-        /** A representative of exactly this fund, and only once an administrator has approved the fund. */
         public void requireApprovedRepresentative(Long fundId) {
             if (!(isRepresentative() && fundId != null && Objects.equals(this.fundId, fundId)
                     && fundStatus == FundStatus.APPROVED)) {

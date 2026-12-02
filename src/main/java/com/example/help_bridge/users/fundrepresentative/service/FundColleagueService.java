@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Locale;
 
-/** A representative adds a colleague to their own fund; the colleague must confirm the e-mail before logging in. */
 @Service
 @RequiredArgsConstructor
 public class FundColleagueService {

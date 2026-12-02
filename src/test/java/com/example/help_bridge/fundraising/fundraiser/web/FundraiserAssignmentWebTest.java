@@ -31,13 +31,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest({FundraiserWebController.class, FundraiserAssignmentWebController.class})
-@Import(SecurityConfiguration.class)
+@Import({SecurityConfiguration.class, VolunteerRecommendationService.class})
 class FundraiserAssignmentWebTest {
     @Autowired MockMvc mvc;
     @MockitoBean FundraiserService fundraisers;
     @MockitoBean FundraiserAssignmentService assignments;
     @MockitoBean RequestService requests;
     @MockitoBean FundTeam volunteers;
+    @MockitoBean com.example.help_bridge.fundraising.fundraiser.repository.FundraiserAssignmentRepository assignmentRepository;
     @MockitoBean AuthenticationManager authenticationManager;
     @MockitoBean UserDetailsService userDetailsService;
     @MockitoBean JwtService jwtService;
@@ -89,6 +90,36 @@ class FundraiserAssignmentWebTest {
         mvc.perform(post(BASE).with(user("rep").roles("FUND_REPRESENTATIVE")).with(csrf()).param("volunteerId", "5"))
                 .andExpect(redirectedUrl("/fundraisers/10#assignments")).andExpect(flash().attributeExists("message"));
         verify(assignments).assignVolunteerToFund(10L, new com.example.help_bridge.fundraising.fundraiser.dto.request.AssignVolunteerRequest(5L));
+    }
+    @Test void formExplainsRecommendationForVolunteerWithoutActiveAssignments() throws Exception {
+        setup(FundraiserStatus.PENDING_ASSIGNMENT);
+        mvc.perform(get(BASE + "/new").with(user("rep").roles("FUND_REPRESENTATIVE")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Рекомендовано")))
+                .andExpect(content().string(containsString("активних зборів: 0")));
+    }
+    @Test void formRecommendsAllLeastLoadedVolunteersAndAllowsSelectingBusierVolunteer() throws Exception {
+        setup(FundraiserStatus.IN_PROGRESS);
+        when(volunteers.activeMembers(2L)).thenReturn(List.of(
+                new FundTeam.Member(5L, "Олена", "Коваль", "olena@test.org"),
+                new FundTeam.Member(6L, "Іван", "Коваль", "ivan@test.org"),
+                new FundTeam.Member(7L, "Марія", "Коваль", "maria@test.org")));
+        when(assignmentRepository.countActiveFundraisersByVolunteerIds(List.of(5L, 6L, 7L)))
+                .thenReturn(List.<Object[]>of(new Object[]{6L, 2L}));
+
+        String html = mvc.perform(get(BASE + "/new").with(user("rep").roles("FUND_REPRESENTATIVE")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        org.assertj.core.api.Assertions.assertThat(html)
+                .containsPattern("<option[^>]*value=\"5\"[^>]*>[^<]*активних зборів: 0 — Рекомендовано")
+                .containsPattern("<option[^>]*value=\"7\"[^>]*>[^<]*активних зборів: 0 — Рекомендовано")
+                .containsPattern("<option[^>]*value=\"6\"[^>]*>[^<]*активних зборів: 2")
+                .doesNotContainPattern("<option[^>]*value=\"6\"[^>]*>[^<]*Рекомендовано");
+
+        mvc.perform(post(BASE).with(user("rep").roles("FUND_REPRESENTATIVE")).with(csrf()).param("volunteerId", "6"))
+                .andExpect(redirectedUrl("/fundraisers/10#assignments"));
+        verify(assignments).assignVolunteerToFund(10L,
+                new com.example.help_bridge.fundraising.fundraiser.dto.request.AssignVolunteerRequest(6L));
     }
     @Test void missingOrForgedSelectionDoesNotCreateAssignment() throws Exception {
         setup(FundraiserStatus.IN_PROGRESS);

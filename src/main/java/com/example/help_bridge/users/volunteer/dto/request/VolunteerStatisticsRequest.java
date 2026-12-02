@@ -7,7 +7,6 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 
-//Query parameters ?from=YYYY-MM-DD&to=YYYY-MM-DD
 public record VolunteerStatisticsRequest(
         @NotNull(message = "Parameter 'from' is required")
         @PastOrPresent(message = "Parameter 'from' cannot be in the future")

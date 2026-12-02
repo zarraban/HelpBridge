@@ -17,7 +17,6 @@ public interface FundService {
     FundResponse updateFund(Long id, FundUpdateRequest request);
     void deleteFundById(Long id);
 
-    /** A rejected fund corrects its data and goes back to PENDING_APPROVAL for the administrator. */
     FundResponse resubmitFund(Long id, FundCreateRequest request);
     void removeRepresentative(Long fundId, Long representativeId);
 }

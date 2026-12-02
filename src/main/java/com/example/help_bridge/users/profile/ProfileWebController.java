@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Personal profile: name and phone, password, and (for applicants and representatives) the e-mail address. */
 @Controller
 @RequestMapping("/profile")
 @RequiredArgsConstructor
@@ -80,7 +79,6 @@ public class ProfileWebController {
         if (!errors.hasErrors()) {
             try {
                 profile.changeEmail(form.currentPassword(), form.newEmail());
-                // The account is locked until the new address is confirmed, so the session ends here.
                 request.logout();
                 return "redirect:/login?emailChanged";
             } catch (ProfileService.WrongPasswordException exception) {

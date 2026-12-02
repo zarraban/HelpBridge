@@ -25,7 +25,6 @@ public class User {
     @Column(name = "email_verified", nullable = false, columnDefinition = "boolean default true")
     private boolean emailVerified = true;
 
-    /** Set by an administrator: a blocked account cannot log in (web or API). */
     @Column(name = "blocked", nullable = false, columnDefinition = "boolean default false")
     private boolean blocked = false;
 

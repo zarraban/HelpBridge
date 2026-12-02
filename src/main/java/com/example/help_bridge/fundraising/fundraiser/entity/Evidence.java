@@ -43,15 +43,12 @@ public class Evidence {
     @Column(name = "attachment_url", length = 500)
     private String attachmentUrl;
 
-    /** Name of the collection report, e.g. "Звіт про збір на лікування, жовтень". */
     @Column(name = "report_title", length = 200)
     private String reportTitle;
 
-    /** What the report covers: the date or period, what was bought, anything the reader should know. */
     @Column(name = "report_description", length = 1000)
     private String reportDescription;
 
-    /** Link to the report itself (for example a Google Drive document). */
     @Column(name = "report_url", length = 500)
     private String reportUrl;
 

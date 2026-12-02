@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
-/** When a fund gives a request back, its fundraiser is cancelled (never deleted, so the history stays). */
 @Component
 public class RequestReleasedListener {
 

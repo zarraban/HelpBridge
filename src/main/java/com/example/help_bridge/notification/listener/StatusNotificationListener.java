@@ -14,7 +14,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.List;
 
-/** Queues the e-mails that tell fund representatives and applicants about decisions on their submissions. */
 @Component
 public class StatusNotificationListener {
 

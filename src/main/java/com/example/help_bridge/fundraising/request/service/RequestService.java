@@ -19,6 +19,5 @@ public interface RequestService {
     void deleteRequest(Long id);
     Map<String, String> getAssistanceTypes();
 
-    /** The administrator's explanation of a rejection, visible to everyone who may read the request. */
     java.util.Optional<String> getRejectionComment(Long id);
 }

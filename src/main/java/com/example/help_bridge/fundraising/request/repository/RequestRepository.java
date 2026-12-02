@@ -52,7 +52,6 @@ public interface RequestRepository extends JpaRepository<Request, Long> {
             "WHERE r.id = :id")
     Optional<Request> findByIdWithDetails(@Param("id") Long id);
 
-    // Лише документи: для операцій з документами не потрібні requester і fund
     @Query("SELECT r FROM Request r LEFT JOIN FETCH r.documents WHERE r.id = :id")
     Optional<Request> findByIdWithDocuments(@Param("id") Long id);
 

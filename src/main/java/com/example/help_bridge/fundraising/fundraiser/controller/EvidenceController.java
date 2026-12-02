@@ -41,7 +41,6 @@ public class EvidenceController {
         return ResponseEntity.ok(evidenceService.getEvidencesByFundraiserId(fundraiserId));
     }
 
-    // only fund representative can delete evidences(even if they contain mistakes)
     @PreAuthorize("hasRole('FUND_REPRESENTATIVE')")
     @DeleteMapping("/evidences/{id}")
     public ResponseEntity<String> deleteEvidenceById(

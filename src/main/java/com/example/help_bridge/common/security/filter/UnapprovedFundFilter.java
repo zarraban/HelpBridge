@@ -14,11 +14,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.regex.Pattern;
 
-/**
- * A representative of a fund that an administrator has not approved (yet, or at all) works with nothing but the
- * status of the application: their fund's page, resubmitting it after a rejection, their profile and logout.
- * Everything else sends them back to the fund's page.
- */
 public class UnapprovedFundFilter extends OncePerRequestFilter {
 
     private static final Pattern ALLOWED = Pattern.compile(

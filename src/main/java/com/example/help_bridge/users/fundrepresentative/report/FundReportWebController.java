@@ -23,7 +23,6 @@ public class FundReportWebController {
     private final FundReportService reports;
     private final RequestAccessPolicy access;
 
-    /** Shortcut for a representative: the report of their own fund. */
     @GetMapping("/report")
     @PreAuthorize("hasRole('FUND_REPRESENTATIVE')")
     public String ownReport() {

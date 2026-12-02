@@ -30,7 +30,6 @@ public class VolunteerStatisticsServiceImpl implements VolunteerStatisticsServic
             throw new VolunteerNotFoundException("Volunteer with id " + volunteerId + " not found");
         }
 
-        // Обидві межі періоду включно: [from 00:00, to + 1 день 00:00)
         LocalDateTime start = period.from().atStartOfDay();
         LocalDateTime end = period.to().plusDays(1).atStartOfDay();
 

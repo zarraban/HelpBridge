@@ -56,7 +56,6 @@ public class RegistrationServiceImpl implements RegistrationService {
             throw new DuplicateFundException(edrpou);
         }
         String phone = command.phone().trim();
-        // New funds always start as PENDING_APPROVAL (Fund default) and cannot see the pool until approved.
         Fund fund = new Fund(command.fundName().trim(), edrpou, command.iban().trim(),
                 command.registeredAddress().trim(), command.actualAddress().trim(), phone, email,
                 command.website().trim(), SocialLinksParser.parse(command.socialMediaLinks()));

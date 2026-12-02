@@ -65,7 +65,6 @@ public class FundraiserAssignmentServiceImpl implements FundraiserAssignmentServ
                 .orElseThrow(() -> new FundraiserNotFoundException("Fundraiser with the specified ID was not found"));
 
         int evidenceCount = fundraiser.getEvidences() == null ? 0 : fundraiser.getEvidences().size();
-        // Completing the work with evidence attached closes the fundraiser (and its request) as well.
         if (FundraiserCloser.hasEvidence(fundraiser) && fundraiser.getStatus() != FundraiserStatus.CLOSED) {
             closer.close(fundraiser);
         }

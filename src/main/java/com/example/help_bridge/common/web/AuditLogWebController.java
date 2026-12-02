@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/** Read-only view of the audit log for administrators. */
 @Controller
 @RequestMapping("/admin/audit")
 @PreAuthorize("hasRole('SYSTEM_ADMIN')")

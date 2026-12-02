@@ -5,7 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Forms of the profile page. */
 public final class ProfileForms {
 
     private ProfileForms() {}
