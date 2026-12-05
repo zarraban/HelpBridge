@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Аналіз фотодоказу')}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('photo-analysis')}"></nav>
+<main id="main-content" class="volunteer-workspace" tabindex="-1">
+    <header th:replace="~{fragments/layout :: pageHeader('Аналіз фотодоказу', 'Перевірте чіткість фото перед поданням доказу.', ~{})}"></header>
+    <form class="card" data-submit-once method="post" enctype="multipart/form-data"
+          th:action="@{/my/ai/analyses}">
+        <p th:if="${error}" class="alert alert-error" role="alert" th:text="${error}"></p>
+        <div class="field">
+            <label for="file">Фото доказу</label>
+            <input id="file" name="file" type="file" accept="image/jpeg,image/png" required
+                   data-max-file-bytes="5242880" data-file-size-message="Розмір фото має бути до 5 МБ."
+                   aria-describedby="photo-hint">
+            <small id="photo-hint" class="field-hint">JPEG або PNG до 5 МБ. Фото передається Gemini для аналізу.</small>
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Проаналізувати фото</button>
+        </div>
+    </form>
+    <section aria-labelledby="history-title">
+        <h2 id="history-title">Мої аналізи</h2>
+        <p th:if="${history.empty}">На цій сторінці немає аналізів.</p>
+        <article class="card" th:each="analysis : ${history.content}" th:id="${'analysis-' + analysis.id}">
+            <h3 th:text="${analysis.fileName}"></h3>
+            <p><time th:datetime="${analysis.processedAt}"
+                     th:text="${#temporals.format(analysis.processedAt, 'dd.MM.yyyy HH:mm', 'Europe/Kyiv')}"></time></p>
+            <p th:if="${analysis.status.name() == 'FALLBACK'}" class="alert alert-warning" role="status"
+               th:text="${analysis.result.description}"></p>
+            <th:block th:if="${analysis.status.name() == 'COMPLETED'}">
+                <p th:text="${analysis.result.description}"></p>
+                <p th:switch="${analysis.result.clarity.name()}">
+                    <strong th:case="'CLEAR'">Фото чітке</strong>
+                    <strong th:case="'NEEDS_RETAKE'">Фото варто зробити повторно</strong>
+                    <strong th:case="*">Чіткість визначити не вдалося</strong>
+                </p>
+            </th:block>
+            <p th:unless="${#strings.isEmpty(analysis.result.recommendation)}"
+               th:text="${analysis.result.recommendation}"></p>
+        </article>
+        <nav th:if="${history.totalPages > 1 or history.hasPrevious()}" class="form-actions" aria-label="Сторінки аналізів">
+            <a class="btn btn-secondary" th:if="${history.hasPrevious()}"
+               th:href="@{/my/ai/analyses(page=${history.number - 1})}">Попередня</a>
+            <a class="btn btn-secondary" th:if="${history.hasNext()}"
+               th:href="@{/my/ai/analyses(page=${history.number + 1})}">Наступна</a>
+        </nav>
+    </section>
+</main>
+</body>
+</html>

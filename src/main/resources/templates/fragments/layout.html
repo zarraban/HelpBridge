@@ -47,6 +47,7 @@
     </ul>
 
     <ul class="nav-links" sec:authorize="hasRole('VOLUNTEER')">
+        <li><a th:href="@{/my/ai/analyses}" th:attr="aria-current=${activePage == 'photo-analysis' ? 'page' : null}">Аналіз фото</a></li>
         <li><a th:href="@{/my/statistics}" th:attr="aria-current=${activePage == 'statistics' ? 'page' : null}">Статистика</a></li>
         <li><a th:href="@{/my/assignments}" th:attr="aria-current=${activePage == 'my-assignments' ? 'page' : null}">Мої призначення</a></li>
         <li><a th:href="@{/home}" th:attr="aria-current=${activePage == 'home' ? 'page' : null}">Мій кабінет</a></li>
