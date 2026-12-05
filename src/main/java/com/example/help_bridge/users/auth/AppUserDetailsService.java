@@ -20,11 +20,6 @@ public class AppUserDetailsService implements UserDetailsService {
     private final VolunteerRepository volunteerRepository;
     private final UserRepository userRepository;
 
-    /*
-    During the login/registration user will always have to specify the type of his Account.
-    We are extracting account type from the first part of the username:
-    ACCOUNT_TYPE:username
-     */
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         String[] typeAndEmail = username.split(":", 2);
@@ -60,7 +55,6 @@ public class AppUserDetailsService implements UserDetailsService {
                 .password(passwordHash)
                 .roles(accountType.name())
                 .disabled(!enabled)
-                // An unconfirmed e-mail locks the account until the confirmation link is used.
                 .accountLocked(!emailVerified)
                 .build();
     }

@@ -9,7 +9,6 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-/** One-time token, stored only as a SHA-256 hash, for confirming an e-mail or resetting a password. */
 @Entity
 @Table(name = "account_tokens",
         uniqueConstraints = @UniqueConstraint(name = "uk_account_tokens_hash", columnNames = "token_hash"),

@@ -48,7 +48,6 @@ public class MailingDeliveryService {
         }
 
         MailingRecipient recipient = recipients.findById(candidate.getId()).orElse(null);
-        // The snapshot may be stale if a previous worker finished while this worker was waiting for the row lock.
         if (recipient == null || recipient.getStatus() != candidate.getStatus()
                 || recipient.getRetryCount() != candidate.getRetryCount()) {
             return false;

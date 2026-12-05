@@ -81,7 +81,6 @@ public class RequestWebController {
 
     static final int POOL_PAGE_SIZE = 20;
 
-    /** Search, filter and paginate the shared pool (it stays sorted by urgency, as the service returns it). */
     private static void addPool(Model model, java.util.List<RequestResponse> pool, String q, String type, boolean hot, int page) {
         String needle = q == null ? "" : q.trim().toLowerCase(java.util.Locale.ROOT);
         String typeCode = type == null || type.isBlank() ? null : type;
@@ -119,7 +118,6 @@ public class RequestWebController {
         }
         var permissions = viewer.permissions(request);
         if (viewer.isAdmin() || permissions.ownFundInProgress()) {
-            // Contact phone is shown only to the fund that booked the request (and to admins).
             userRepository.findById(request.requesterId())
                     .map(com.example.help_bridge.fundraising.user.entity.User::getPhone)
                     .filter(phone -> !phone.isBlank())

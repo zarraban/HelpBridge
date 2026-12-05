@@ -16,12 +16,10 @@ public class VolunteerAccessPolicy implements com.example.help_bridge.fundraisin
     private final RequestAccessPolicy requestAccess;
     private final VolunteerRepository volunteers;
 
-    /** Adding, changing and removing volunteers: only the approved representative of the volunteer's own fund. */
     public void requireManageFund(Long fundId) {
         requestAccess.currentViewer().requireApprovedRepresentative(fundId);
     }
 
-    /** Reading a fund's volunteers: its approved representative, or an administrator who only looks. */
     public void requireViewFund(Long fundId) {
         requestAccess.currentViewer().requireFundView(fundId);
     }
@@ -45,7 +43,6 @@ public class VolunteerAccessPolicy implements com.example.help_bridge.fundraisin
                 .anyMatch(a -> a.getAuthority().equals("ROLE_VOLUNTEER"));
     }
 
-    /** Boolean form of {@link #requireReadVolunteer} for {@code @PreAuthorize}. */
     public boolean canReadVolunteer(Long volunteerId) {
         try {
             if (!isVolunteer() && requestAccess.currentViewer().isAdmin()) {

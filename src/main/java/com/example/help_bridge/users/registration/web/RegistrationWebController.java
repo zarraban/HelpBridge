@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-/** Public self-registration. Authentication happens afterwards on /login, where the role is chosen. */
 @Controller
 @RequestMapping("/register")
 @RequiredArgsConstructor

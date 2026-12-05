@@ -19,6 +19,5 @@ public interface FundraiserService {
     SendMailingResponse sendMailToDonors(SendMailingRequest request);
     void closeFundraiser(Long id);
 
-    /** Progress of the fundraiser raised for a request, for the applicant who owns that request (and admins). */
     Optional<FundraiserResponse> getProgressForApplicant(Long requestId);
 }

@@ -12,7 +12,6 @@ import java.util.List;
 @Repository
 public interface DonorRepository extends ListCrudRepository<Donor, Long>, ListPagingAndSortingRepository<Donor, Long> {
 
-    // JOIN FETCH підтягує збір тим самим запитом — без N+1 і LazyInitializationException
     @Query("""
             SELECT d FROM Donor d
             JOIN FETCH d.fundraiser f

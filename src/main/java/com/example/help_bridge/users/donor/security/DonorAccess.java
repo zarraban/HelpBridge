@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
-/** Boolean rules for {@code @PreAuthorize} on the donors API (administrators are allowed by role elsewhere). */
 @Component("donorAccess")
 @RequiredArgsConstructor
 public class DonorAccess {
@@ -16,7 +15,6 @@ public class DonorAccess {
     private final FundraiserAccessPolicy access;
     private final DonorRepository donors;
 
-    /** The caller keeps the donor list of this fundraiser: a volunteer on it, or the fund that owns it. */
     public boolean canWork(Long fundraiserId) {
         if (fundraiserId == null) return false;
         return fundraisers.findById(fundraiserId).map(fundraiser -> {

@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
-/** The administrator's cabinet: what is waiting for a decision and where to look next. */
 @Controller
 @RequestMapping("/admin")
 @PreAuthorize("hasRole('SYSTEM_ADMIN')")

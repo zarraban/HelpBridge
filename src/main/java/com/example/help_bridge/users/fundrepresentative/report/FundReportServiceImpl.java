@@ -44,8 +44,6 @@ public class FundReportServiceImpl implements FundReportService {
         for (Object[] row : assignments.countClosedPerVolunteerByFundBetween(fundId, start, end)) {
             counts.put((Long) row[0], (Long) row[1]);
         }
-        // Everyone currently in the fund is ranked, also those with no closed fundraisers in the period.
-        // Removed volunteers stay in the ranking if they closed fundraisers in it (marked as inactive).
         List<Volunteer> team = volunteers.findAllByFundIdWithFund(fundId).stream()
                 .filter(v -> v.isActive() || counts.getOrDefault(v.getId(), 0L) > 0)
                 .toList();

@@ -8,7 +8,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
-/** Boolean rules for {@code @PreAuthorize} on the representatives API. */
 @Component("representativeAccess")
 @RequiredArgsConstructor
 public class FundRepresentativeAccess {
@@ -16,7 +15,6 @@ public class FundRepresentativeAccess {
     private final FundRepresentativeRepository representatives;
     private final RequestAccessPolicy requestAccess;
 
-    /** An administrator, or a representative of the same fund (colleagues see each other). */
     public boolean canRead(Long representativeId) {
         var viewer = viewer();
         if (viewer == null) return false;
@@ -31,7 +29,6 @@ public class FundRepresentativeAccess {
                 || (viewer.isRepresentative() && viewer.fundId() != null && viewer.fundId().equals(fundId)));
     }
 
-    /** An administrator, or the representative themself. */
     public boolean canChange(Long representativeId) {
         var viewer = viewer();
         if (viewer == null) return false;

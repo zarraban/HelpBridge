@@ -11,10 +11,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-/**
- * The donor list of one fundraiser, kept by the volunteers who work on it. Every call checks that the caller
- * works on this fundraiser and that a donor belongs to it, so nobody reaches the donors of another fundraiser.
- */
 @Service
 @RequiredArgsConstructor
 public class FundraiserDonorService {

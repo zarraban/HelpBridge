@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** A representative sees the fund's other representatives and adds a colleague. */
 @Controller
 @RequestMapping("/team/representatives")
 @PreAuthorize("hasRole('FUND_REPRESENTATIVE')")

@@ -39,7 +39,6 @@ public class Donor {
     @Column(name = "email", nullable = false)
     private String email;
 
-    // У DonorRequest телефон необов'язковий
     @Column(name = "phone")
     private String phone;
 

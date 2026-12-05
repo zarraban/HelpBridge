@@ -18,7 +18,6 @@ public class VolunteerStatisticsController {
         this.service = service;
     }
 
-    //GET /api/volunteers/{volunteerId}/statistics?from=2026-01-01&to=2026-09-14
     @GetMapping
     public ResponseEntity<VolunteerStatisticsResponse> getClosedFundraisersStatistics(
             @PathVariable Long volunteerId,

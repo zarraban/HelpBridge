@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/** Public pages behind the one-time e-mailed links: e-mail confirmation and password reset. */
 @Controller
 @RequiredArgsConstructor
 public class AccountTokenWebController {
@@ -71,7 +70,6 @@ public class AccountTokenWebController {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             return FORGOT;
         }
-        // Same answer whether or not the account exists, so the form cannot be used to find accounts.
         tokens.requestPasswordReset(form.accountType(), form.email());
         model.addAttribute("sent", true);
         return FORGOT;

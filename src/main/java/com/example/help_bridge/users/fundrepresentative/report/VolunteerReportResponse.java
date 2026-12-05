@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** What one volunteer closed for the fund in a period. */
 public record VolunteerReportResponse(Long volunteerId, String name, boolean active, LocalDate from, LocalDate to,
                                       long closedFundraisersCount, List<ClosedFundraiser> closed) {
 

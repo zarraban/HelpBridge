@@ -9,9 +9,18 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Collection;
 
 @Repository
 public interface FundraiserAssignmentRepository extends JpaRepository<FundraiserAssignment, Long> {
+    @Query("""
+            SELECT a.volunteerId, COUNT(DISTINCT a.fundraiser.id) FROM FundraiserAssignment a
+            WHERE a.volunteerId IN :volunteerIds
+              AND a.status = com.example.help_bridge.fundraising.fundraiser.entity.AssignmentStatus.ACTIVE
+            GROUP BY a.volunteerId
+            """)
+    List<Object[]> countActiveFundraisersByVolunteerIds(@Param("volunteerIds") Collection<Long> volunteerIds);
+
     @EntityGraph(attributePaths = "fundraiser")
     @Query("SELECT a FROM FundraiserAssignment a WHERE a.fundraiser.id = :fundraiserId")
     List<FundraiserAssignment> findByFundraiserId(@Param("fundraiserId") Long fundraiserId);
@@ -28,7 +37,6 @@ public interface FundraiserAssignmentRepository extends JpaRepository<Fundraiser
     boolean existsByFundraiserIdAndStatus(@Param("fundraiserId") Long fundraiserId,
                                          @Param("status") AssignmentStatus status);
 
-    /** Closed fundraisers per volunteer for one fund and period: rows of [volunteerId, closedCount], best first. */
     @Query("""
             SELECT a.volunteerId, COUNT(DISTINCT a.fundraiser.id) FROM FundraiserAssignment a
             WHERE a.status = com.example.help_bridge.fundraising.fundraiser.entity.AssignmentStatus.COMPLETED
@@ -42,7 +50,6 @@ public interface FundraiserAssignmentRepository extends JpaRepository<Fundraiser
                                                          @Param("from") LocalDateTime from,
                                                          @Param("to") LocalDateTime to);
 
-    /** The fundraisers one volunteer closed for one fund in a period, newest first. */
     @Query("""
             SELECT DISTINCT f FROM FundraiserAssignment a JOIN a.fundraiser f
             WHERE a.volunteerId = :volunteerId

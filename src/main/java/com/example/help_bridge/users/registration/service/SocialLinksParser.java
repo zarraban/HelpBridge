@@ -7,7 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Turns a free-text field (one link per line) into the name -> URL map stored on the fund. */
 public final class SocialLinksParser {
 
     private SocialLinksParser() {}

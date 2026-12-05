@@ -12,9 +12,10 @@
         <p class="alert alert-info" th:if="${!closed && #lists.isEmpty(availableVolunteers)}">Немає доступних волонтерів: команда порожня або всі активні волонтери вже призначені на цей збір.</p>
         <div class="field" th:if="${canAssign}">
             <label for="volunteerId">Волонтер</label>
-            <select id="volunteerId" th:field="*{volunteerId}" required th:errorclass="field-invalid" aria-describedby="volunteerId-error" th:attr="aria-invalid=${#fields.hasErrors('volunteerId')}">
+            <p id="volunteerId-hint" class="field-hint">Рекомендовано волонтерів із найменшою кількістю активних зборів. Якщо таких декілька, позначено всіх. Ви можете обрати будь-якого доступного волонтера.</p>
+            <select id="volunteerId" th:field="*{volunteerId}" required th:errorclass="field-invalid" aria-describedby="volunteerId-hint volunteerId-error" th:attr="aria-invalid=${#fields.hasErrors('volunteerId')}">
                 <option value="">Оберіть волонтера</option>
-                <option th:each="v : ${availableVolunteers}" th:value="${v.id}" th:text="${v.firstName + ' ' + v.lastName + ' — ' + v.email}"></option>
+                <option th:each="v : ${availableVolunteers}" th:value="${v.id}" th:text="${v.firstName + ' ' + v.lastName + ' — ' + v.email + ' — активних зборів: ' + v.activeAssignments + (v.recommended ? ' — Рекомендовано' : '')}"></option>
             </select>
         </div>
         <p id="volunteerId-error" class="field-error" role="alert" th:if="${#fields.hasErrors('volunteerId')}" th:errors="*{volunteerId}"></p>

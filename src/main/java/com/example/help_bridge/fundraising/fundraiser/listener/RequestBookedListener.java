@@ -24,7 +24,6 @@ public class RequestBookedListener {
     public void onRequestBooked(RequestBookedEvent event) {
         var existing = fundraiserRepository.findFirstByRequestIdOrderByIdAsc(event.requestId());
         if (existing.isPresent()) {
-            // A request that a fund gave back and another fund booked again reuses its cancelled fundraiser.
             var fundraiser = existing.get();
             if (fundraiser.getStatus() == FundraiserStatus.CANCELLED) {
                 fundraiser.setStatus(FundraiserStatus.PENDING_ASSIGNMENT);

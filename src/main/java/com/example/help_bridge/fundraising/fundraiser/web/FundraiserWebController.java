@@ -51,7 +51,6 @@ public class FundraiserWebController {
                     var team = volunteers.activeMembers(request.fundId());
                     Map<Long, String> names = new java.util.HashMap<>(team.stream().collect(Collectors.toMap(
                             v -> v.id(), v -> v.firstName() + " " + v.lastName())));
-                    // Volunteers removed from the team still appear in the history, marked as inactive.
                     var historical = assignments.getFundraiserAssignments(id).stream()
                             .map(a -> a.volunteerId()).filter(java.util.Objects::nonNull)
                             .filter(volunteerId -> !names.containsKey(volunteerId)).toList();

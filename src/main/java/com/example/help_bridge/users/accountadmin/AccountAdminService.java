@@ -15,11 +15,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
 
-/**
- * Moderation of other people's accounts by an administrator: finding them, blocking and unblocking,
- * and deleting applicants who never submitted a request. Volunteers are added, edited and removed by the
- * representatives of their own fund; the administrator can only block them.
- */
 @Service
 @RequiredArgsConstructor
 public class AccountAdminService {

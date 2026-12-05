@@ -29,7 +29,6 @@ public record EvidenceForm(
                 && reportTitle == null && reportDescription == null && reportUrl == null;
     }
 
-    /** Anything about a report is given, so the report must be named. */
     public boolean hasReportDetailsWithoutTitle() {
         return reportTitle == null && (reportDescription != null || reportUrl != null);
     }

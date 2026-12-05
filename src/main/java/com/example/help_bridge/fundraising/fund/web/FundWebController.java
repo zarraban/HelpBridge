@@ -61,7 +61,6 @@ public class FundWebController {
         }
         var all = funds.getAllFunds();
         String needle = q.trim().toLowerCase(java.util.Locale.ROOT);
-        // The queue first: funds waiting for a decision, then the rest by name.
         var shown = all.stream()
                 .filter(f -> status == null || f.status() == status)
                 .filter(f -> needle.isEmpty() || f.fundName().toLowerCase(java.util.Locale.ROOT).contains(needle)

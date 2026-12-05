@@ -22,7 +22,6 @@ public class FundraiserAccessPolicy {
 
     public RequestAccessPolicy.Viewer currentViewer() {
         var viewer = requestAccess.currentViewer();
-        // A fund that is not approved yet only follows the status of its application: no fundraisers, no team.
         if (!viewer.isAdmin() && !viewer.isApprovedRepresentative()) {
             throw denied();
         }
@@ -37,7 +36,6 @@ public class FundraiserAccessPolicy {
         }
     }
 
-    /** The applicant who owns the request may follow its fundraiser; so may administrators. */
     public void requireApplicantView(Long requestId) {
         var viewer = requestAccess.currentViewer();
         if (viewer.isAdmin()) return;
@@ -45,10 +43,6 @@ public class FundraiserAccessPolicy {
         if (!viewer.ownsUser(request.getRequester().getId())) throw denied();
     }
 
-    /**
-     * Keeping the donor list of a fundraiser and mailing it: a volunteer who works (or worked) on this fundraiser,
-     * the approved fund that owns it, or an administrator.
-     */
     public void requireDonorWork(Fundraiser fundraiser) {
         if (volunteers.isVolunteer()) {
             Long volunteerId = volunteers.currentVolunteerId();
@@ -61,7 +55,6 @@ public class FundraiserAccessPolicy {
         requireAccess(fundraiser);
     }
 
-    /** Giving a fundraiser to a volunteer is the job of the approved fund that booked the request, not of an administrator. */
     public void requireAssign(Fundraiser fundraiser) {
         var viewer = currentViewer();
         if (!viewer.isRepresentative()) throw denied();

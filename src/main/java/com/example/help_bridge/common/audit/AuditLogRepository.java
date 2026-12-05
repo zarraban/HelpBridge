@@ -11,7 +11,6 @@ import java.util.List;
 
 public interface AuditLogRepository extends JpaRepository<AuditLogEntity, Long> {
 
-    /** Empty strings mean "no filter" (a null parameter cannot be typed by every database). */
     @Query("""
             SELECT a FROM AuditLogEntity a
             WHERE (:action = '' OR a.action = :action)

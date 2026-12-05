@@ -30,7 +30,6 @@ import java.util.List;
 
 import static com.example.help_bridge.common.web.ManagementPages.field;
 
-/** A volunteer keeps the donor list of the fundraisers they work on and mails it. */
 @Controller
 @RequestMapping("/my/fundraisers/{fundraiserId}")
 @PreAuthorize("hasRole('VOLUNTEER')")

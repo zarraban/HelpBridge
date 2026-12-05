@@ -10,6 +10,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -46,6 +47,24 @@ class FundraiserAssignmentRepositoryTest {
         em.flush();
         em.clear();
         return repository.countDistinctFundraisersFinishedBetween(volunteerId, AssignmentStatus.COMPLETED, FROM, TO);
+    }
+
+    @Test
+    void workloadCountsOnlyDistinctActiveFundraisersForRequestedVolunteers() {
+        assignment(fundraiser, VOLUNTEER_ID, AssignmentStatus.ACTIVE, null);
+        assignment(fundraiser, VOLUNTEER_ID, AssignmentStatus.ACTIVE, null);
+        assignment(em.persist(new Fundraiser()), VOLUNTEER_ID, AssignmentStatus.ACTIVE, null);
+        assignment(em.persist(new Fundraiser()), VOLUNTEER_ID, AssignmentStatus.RETURNED, FROM);
+        assignment(em.persist(new Fundraiser()), VOLUNTEER_ID, AssignmentStatus.COMPLETED, FROM);
+        assignment(em.persist(new Fundraiser()), 99L, AssignmentStatus.ACTIVE, null);
+        em.flush();
+        em.clear();
+
+        var workload = repository.countActiveFundraisersByVolunteerIds(List.of(VOLUNTEER_ID, 6L));
+
+        assertEquals(1, workload.size());
+        assertEquals(VOLUNTEER_ID, workload.getFirst()[0]);
+        assertEquals(2L, workload.getFirst()[1]);
     }
 
     @Test

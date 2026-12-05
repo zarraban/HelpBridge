@@ -87,7 +87,6 @@ public class DonorServiceImpl implements DonorService {
         return mapToResponse(donor);
     }
 
-    // find, а не getReference: неіснуючий збір дає 404, а не порушення FK під час flush
     private Fundraiser findFundraiser(Long fundraiserId) {
         Fundraiser fundraiser = entityManager.find(Fundraiser.class, fundraiserId);
         if (fundraiser == null) {

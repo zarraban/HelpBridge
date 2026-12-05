@@ -7,11 +7,6 @@ import com.example.help_bridge.users.volunteer.repository.VolunteerRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/**
- * One e-mail address belongs to exactly one account on the whole platform (applicant, fund representative,
- * volunteer or administrator), compared without regard to case. A work address of a fund therefore can never
- * also be used to submit a help request.
- */
 @Component
 @RequiredArgsConstructor
 public class AccountEmailPolicy {
@@ -23,7 +18,6 @@ public class AccountEmailPolicy {
     private final VolunteerRepository volunteers;
     private final SystemAdminRepository admins;
 
-    /** True if any account other than {@code ownId} of type {@code ownType} already uses the address. */
     public boolean isTakenByAnother(String email, AccountType ownType, Long ownId) {
         String address = email.trim();
         return users.existsByEmailIgnoreCaseAndIdNot(address, idFor(AccountType.APPLICANT, ownType, ownId))

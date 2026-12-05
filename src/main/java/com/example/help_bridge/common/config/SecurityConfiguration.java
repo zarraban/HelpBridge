@@ -50,7 +50,6 @@ public class SecurityConfiguration {
     public SecurityFilterChain actuatorFilterChain(HttpSecurity http,
                                                    UserDetailsService userDetailsService,
                                                    PasswordEncoder passwordEncoder) throws Exception {
-        // HTTP Basic separates username/password at ':', so accept the admin email here.
         DaoAuthenticationProvider adminProvider = new DaoAuthenticationProvider(
                 email -> userDetailsService.loadUserByUsername("SYSTEM_ADMIN:" + email.trim()));
         adminProvider.setPasswordEncoder(passwordEncoder);

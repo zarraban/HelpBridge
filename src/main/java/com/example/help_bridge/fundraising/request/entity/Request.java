@@ -44,11 +44,9 @@ public class Request {
     @Column(nullable = false)
     private String applicationNumber;
 
-    /** Official e-mail or phone of the institution that can confirm the circumstances (null on old requests). */
     @Column(name = "institution_contact", length = 150)
     private String institutionContact;
 
-    /** Anything else that helps the check: event date, reference number of an appeal, and so on (optional). */
     @Column(name = "additional_info", length = 1000)
     private String additionalInfo;
 
@@ -62,7 +60,6 @@ public class Request {
     @Column(nullable = false)
     private RequestStatus status;
 
-    /** The administrator's explanation when the request was rejected (null otherwise). */
     @Column(name = "rejection_comment", length = 1000)
     private String rejectionComment;
 
@@ -149,7 +146,6 @@ public class Request {
     public void close() {
         transitionTo(RequestStatus.CLOSED);
     }
-    /** The fund hands the request back: it returns to the shared pool for other funds. */
     public void release() {
         transitionTo(RequestStatus.NEW);
         this.fund = null;
