@@ -5,7 +5,6 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableAsync;
 
-// AiConfiguration wires the provider only when the Gemini API key is present.
 @SpringBootApplication(exclude = GoogleGenAiChatAutoConfiguration.class)
 @EnableAsync
 public class HelpBridgeApplication {
