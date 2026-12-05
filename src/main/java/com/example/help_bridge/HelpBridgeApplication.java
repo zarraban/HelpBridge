@@ -1,10 +1,11 @@
 package com.example.help_bridge;
 
+import org.springframework.ai.model.google.genai.autoconfigure.chat.GoogleGenAiChatAutoConfiguration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableAsync;
 
-@SpringBootApplication
+@SpringBootApplication(exclude = GoogleGenAiChatAutoConfiguration.class)
 @EnableAsync
 public class HelpBridgeApplication {
 

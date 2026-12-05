@@ -19,6 +19,7 @@
         </div>
         <div class="field">
             <label for="attachmentUrl">Посилання на фото</label>
+            <a th:href="@{/my/ai/analyses}" target="_blank" rel="noopener">Перевірити фото в новій вкладці</a>
             <input id="attachmentUrl" type="url" th:field="*{attachmentUrl}" maxlength="500" th:errorclass="field-invalid" aria-describedby="attachmentUrl-hint attachmentUrl-error" th:attr="aria-invalid=${#fields.hasErrors('attachmentUrl')}">
             <span id="attachmentUrl-hint" class="field-hint">Повне HTTP/HTTPS-посилання на доступне фото із закінченням .jpg, .jpeg або .png. До 500 символів. Наприклад: https://example.com/proof.jpg.</span>
             <span id="attachmentUrl-error" class="field-error" th:if="${#fields.hasErrors('attachmentUrl')}" th:errors="*{attachmentUrl}"></span>

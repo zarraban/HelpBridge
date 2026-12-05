@@ -19,6 +19,15 @@
         toggleOtherType();
     }
 
+    document.querySelectorAll('input[type="file"][data-max-file-bytes]').forEach(input => {
+        const validateFileSize = () => {
+            const tooLarge = [...input.files].some(file => file.size > Number(input.dataset.maxFileBytes));
+            input.setCustomValidity(tooLarge ? input.dataset.fileSizeMessage : '');
+        };
+        input.addEventListener('change', validateFileSize);
+        validateFileSize();
+    });
+
     document.querySelectorAll('form[data-submit-once]').forEach(form => {
         const buttons = [...form.querySelectorAll('button[type="submit"]')];
         const status = form.querySelector('[data-submit-status]');
