@@ -35,6 +35,11 @@ import tools.jackson.databind.ObjectMapper;
 @EnableMethodSecurity
 public class SecurityConfiguration {
 
+    private static final String API_PATHS = "/api/**";
+    private static final String SYSTEM_ADMIN_ROLE = "SYSTEM_ADMIN";
+    private static final String FUND_REPRESENTATIVE_ROLE = "FUND_REPRESENTATIVE";
+    private static final String APPLICANT_ROLE = "APPLICANT";
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -51,18 +56,19 @@ public class SecurityConfiguration {
                                                    UserDetailsService userDetailsService,
                                                    PasswordEncoder passwordEncoder) throws Exception {
         DaoAuthenticationProvider adminProvider = new DaoAuthenticationProvider(
-                email -> userDetailsService.loadUserByUsername("SYSTEM_ADMIN:" + email.trim()));
+                email -> userDetailsService.loadUserByUsername(SYSTEM_ADMIN_ROLE + ":" + email.trim()));
         adminProvider.setPasswordEncoder(passwordEncoder);
         AuthenticationManager actuatorAuthManager = new ProviderManager(adminProvider);
 
         return http
                 .securityMatcher("/actuator/**")
+                // The management POST accepts HTTP Basic without a token. Production exposes health only.
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
-                        .anyRequest().hasRole("SYSTEM_ADMIN"))
+                        .anyRequest().hasRole(SYSTEM_ADMIN_ROLE))
                 .httpBasic(Customizer.withDefaults())
                 .authenticationManager(actuatorAuthManager)
                 .build();
@@ -83,8 +89,9 @@ public class SecurityConfiguration {
         JwtAuthenticationFilter jwtAuthenticationFilter =
                 new JwtAuthenticationFilter(jwtValidatorService, userDetailsService, authenticationEntryPoint, accountStatusChecker);
         return http
-                .securityMatcher("/api/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
-                .csrf(AbstractHttpConfigurer::disable)
+                .securityMatcher(API_PATHS, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
+                // API authentication uses a bearer header and does not read the browser session.
+                .csrf(csrf -> csrf.ignoringRequestMatchers(API_PATHS))
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions -> exceptions
@@ -114,18 +121,18 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/login", "/register", "/register/**", "/verify-email", "/resend-verification",
                                 "/forgot-password", "/reset-password", "/css/**", "/js/**", "/error", "/error/**").permitAll()
-                        .requestMatchers("/admin", "/admin/**").hasRole("SYSTEM_ADMIN")
+                        .requestMatchers("/admin", "/admin/**").hasRole(SYSTEM_ADMIN_ROLE)
                         .requestMatchers("/system-admins", "/system-admins/**", "/fund-representatives",
                                 "/fund-representatives/**", "/donors", "/donors/**", "/funds/new",
-                                "/funds/*/status", "/funds/*/delete").hasRole("SYSTEM_ADMIN")
-                        .requestMatchers("/funds", "/funds/**").hasAnyRole("SYSTEM_ADMIN", "FUND_REPRESENTATIVE")
-                        .requestMatchers("/fundraisers/*/mail").hasRole("FUND_REPRESENTATIVE")
+                                "/funds/*/status", "/funds/*/delete").hasRole(SYSTEM_ADMIN_ROLE)
+                        .requestMatchers("/funds", "/funds/**").hasAnyRole(SYSTEM_ADMIN_ROLE, FUND_REPRESENTATIVE_ROLE)
+                        .requestMatchers("/fundraisers/*/mail").hasRole(FUND_REPRESENTATIVE_ROLE)
                         .requestMatchers("/my/statistics").hasRole("VOLUNTEER")
-                        .requestMatchers("/requests/new").hasRole("APPLICANT")
-                        .requestMatchers(HttpMethod.POST, "/requests").hasRole("APPLICANT")
-                        .requestMatchers(HttpMethod.POST, "/requests/*/review").hasRole("SYSTEM_ADMIN")
+                        .requestMatchers("/requests/new").hasRole(APPLICANT_ROLE)
+                        .requestMatchers(HttpMethod.POST, "/requests").hasRole(APPLICANT_ROLE)
+                        .requestMatchers(HttpMethod.POST, "/requests/*/review").hasRole(SYSTEM_ADMIN_ROLE)
                         .requestMatchers(HttpMethod.GET, "/requests")
-                        .hasAnyRole("APPLICANT", "FUND_REPRESENTATIVE", "SYSTEM_ADMIN")
+                        .hasAnyRole(APPLICANT_ROLE, FUND_REPRESENTATIVE_ROLE, SYSTEM_ADMIN_ROLE)
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")

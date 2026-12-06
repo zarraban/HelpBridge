@@ -36,6 +36,9 @@ import java.util.Optional;
 @Transactional
 public class VolunteerServiceImpl implements VolunteerService {
 
+    private static final String VOLUNTEER_NOT_FOUND_PREFIX = "Volunteer with ID '";
+    private static final String VOLUNTEER_NOT_FOUND_SUFFIX = "' not found";
+
     private final VolunteerAccessPolicy access;
     private final FundraiserAssignmentRepository assignments;
     private final VolunteerRepository repository;
@@ -75,7 +78,7 @@ public class VolunteerServiceImpl implements VolunteerService {
         access.requireViewFund(fundId);
         return repository.findByFundIdAndIdAndStatus(fundId, volunteerId, VolunteerStatus.ACTIVE)
                 .map(this::toResponse)
-                .orElseThrow(() -> new VolunteerNotFoundException("Volunteer with ID '" + volunteerId + "' not found"));
+                .orElseThrow(() -> new VolunteerNotFoundException(VOLUNTEER_NOT_FOUND_PREFIX + volunteerId + VOLUNTEER_NOT_FOUND_SUFFIX));
     }
 
     @Override
@@ -130,7 +133,7 @@ public class VolunteerServiceImpl implements VolunteerService {
     public VolunteerResponse updateVolunteer(UpdateVolunteerCommand command) {
         access.requireManageFund(command.fundId());
         Volunteer volunteer = repository.findByFundIdAndIdAndStatus(command.fundId(), command.id(), VolunteerStatus.ACTIVE)
-                .orElseThrow(() -> new VolunteerNotFoundException("Volunteer with ID '" + command.id() + "' not found"));
+                .orElseThrow(() -> new VolunteerNotFoundException(VOLUNTEER_NOT_FOUND_PREFIX + command.id() + VOLUNTEER_NOT_FOUND_SUFFIX));
 
         String email = normalizeEmail(command.email());
         repository.findByFundIdAndEmailIgnoreCase(command.fundId(), email)
@@ -171,7 +174,7 @@ public class VolunteerServiceImpl implements VolunteerService {
     public void removeVolunteer(Long fundId, Long volunteerId) {
         access.requireManageFund(fundId);
         Volunteer volunteer = repository.findByFundIdAndIdAndStatus(fundId, volunteerId, VolunteerStatus.ACTIVE)
-                .orElseThrow(() -> new VolunteerNotFoundException("Volunteer with ID '" + volunteerId + "' not found"));
+                .orElseThrow(() -> new VolunteerNotFoundException(VOLUNTEER_NOT_FOUND_PREFIX + volunteerId + VOLUNTEER_NOT_FOUND_SUFFIX));
 
         if (assignments.existsByVolunteerIdAndStatus(volunteerId, AssignmentStatus.ACTIVE)) {
             throw new VolunteerHasActiveAssignmentsException();

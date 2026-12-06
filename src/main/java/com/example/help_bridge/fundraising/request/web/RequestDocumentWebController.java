@@ -19,6 +19,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/requests/{requestId}/documents")
 @PreAuthorize("hasAnyRole('APPLICANT', 'SYSTEM_ADMIN')")
 public class RequestDocumentWebController {
+
+    private static final String DOCUMENT_FORM_VIEW = "requests/document-form";
+    private static final String ERROR_ATTRIBUTE = "error";
+
     private final RequestService requests;
     private final RequestDocumentService documents;
     private final RequestAccessPolicy access;
@@ -34,7 +38,7 @@ public class RequestDocumentWebController {
         ensureEditable(manageableRequest(requestId));
         prepare(requestId, null, model);
         model.addAttribute("form", RequestDocumentForm.empty());
-        return "requests/document-form";
+        return DOCUMENT_FORM_VIEW;
     }
 
     @GetMapping("/{documentId}/edit")
@@ -42,7 +46,7 @@ public class RequestDocumentWebController {
         ensureEditable(manageableRequest(requestId));
         model.addAttribute("form", RequestDocumentForm.from(documents.getDocument(requestId, documentId)));
         prepare(requestId, documentId, model);
-        return "requests/document-form";
+        return DOCUMENT_FORM_VIEW;
     }
 
     @PostMapping
@@ -67,7 +71,7 @@ public class RequestDocumentWebController {
         if (form.fileUrl() != null && !form.fileUrl().isBlank() && !RequestDocumentLink.isSafeWebUrl(form.fileUrl())) {
             errors.rejectValue("fileUrl", "document.url.invalid", "Вкажіть повне HTTP/HTTPS-посилання без логіна та пароля");
         }
-        if (errors.hasErrors()) return "requests/document-form";
+        if (errors.hasErrors()) return DOCUMENT_FORM_VIEW;
         try {
             if (documentId == null) documents.addDocument(requestId, form.toDto());
             else documents.updateDocument(requestId, documentId, form.toDto());
@@ -93,12 +97,12 @@ public class RequestDocumentWebController {
             documents.deleteDocument(requestId, documentId);
             redirect.addFlashAttribute("message", "Документ видалено із заявки.");
         } catch (RequestDocumentNotFoundException exception) {
-            redirect.addFlashAttribute("error", "Документ уже видалено або його не знайдено. Перевірте актуальний список.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Документ уже видалено або його не знайдено. Перевірте актуальний список.");
         } catch (RequestNotFoundException exception) {
-            redirect.addFlashAttribute("error", "Заявку вже видалено або її не знайдено.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Заявку вже видалено або її не знайдено.");
             return "redirect:/requests";
         } catch (InvalidRequestStateException | ObjectOptimisticLockingFailureException exception) {
-            redirect.addFlashAttribute("error", "Стан заявки змінився. Видалення документа не виконано.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Стан заявки змінився. Видалення документа не виконано.");
         }
         redirect.addFlashAttribute("messageSection", "documents");
         return details(requestId);
@@ -126,7 +130,7 @@ public class RequestDocumentWebController {
     private String conflict(Model model, HttpServletResponse response) {
         response.setStatus(HttpServletResponse.SC_CONFLICT);
         model.addAttribute("conflict", true);
-        return "requests/document-form";
+        return DOCUMENT_FORM_VIEW;
     }
 
     private String details(Long requestId) { return "redirect:/requests/" + requestId + "#documents"; }

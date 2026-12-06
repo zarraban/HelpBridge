@@ -16,6 +16,8 @@ import java.util.regex.Pattern;
 
 public class UnapprovedFundFilter extends OncePerRequestFilter {
 
+    private static final String FUND_PATH_PREFIX = "/funds/";
+
     private static final Pattern ALLOWED = Pattern.compile(
             "^/(login|logout|error(/.*)?|css/.*|js/.*|profile(/.*)?|verify-email|resend-verification"
                     + "|forgot-password|reset-password|funds/\\d+(/resubmit)?)$");
@@ -35,12 +37,12 @@ public class UnapprovedFundFilter extends OncePerRequestFilter {
             var viewer = viewer();
             if (viewer != null && viewer.isRepresentative() && viewer.fundId() != null && !viewer.isApprovedRepresentative()) {
                 String path = request.getRequestURI().substring(request.getContextPath().length());
-                boolean ownFundPage = path.equals("/funds/" + viewer.fundId())
-                        || path.equals("/funds/" + viewer.fundId() + "/resubmit");
-                boolean otherAllowed = ALLOWED.matcher(path).matches() && !path.startsWith("/funds/");
+                boolean ownFundPage = path.equals(FUND_PATH_PREFIX + viewer.fundId())
+                        || path.equals(FUND_PATH_PREFIX + viewer.fundId() + "/resubmit");
+                boolean otherAllowed = ALLOWED.matcher(path).matches() && !path.startsWith(FUND_PATH_PREFIX);
                 request.setAttribute("fundPending", true);
                 if (!ownFundPage && !otherAllowed) {
-                    response.sendRedirect(request.getContextPath() + "/funds/" + viewer.fundId());
+                    response.sendRedirect(request.getContextPath() + FUND_PATH_PREFIX + viewer.fundId());
                     return;
                 }
             }

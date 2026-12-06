@@ -23,6 +23,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 @RequiredArgsConstructor
 public class RegistrationWebController {
 
+    private static final String APPLICANT_FORM_VIEW = "register/applicant";
+    private static final String FUND_FORM_VIEW = "register/fund";
+
     private final RegistrationService registration;
 
     @GetMapping
@@ -33,7 +36,7 @@ public class RegistrationWebController {
     @GetMapping("/applicant")
     public String applicantForm(Model model) {
         model.addAttribute("form", ApplicantRegistrationForm.empty());
-        return "register/applicant";
+        return APPLICANT_FORM_VIEW;
     }
 
     @PostMapping("/applicant")
@@ -41,7 +44,7 @@ public class RegistrationWebController {
                                     BindingResult errors, HttpServletResponse response) {
         if (errors.hasErrors()) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            return "register/applicant";
+            return APPLICANT_FORM_VIEW;
         }
         try {
             registration.registerApplicant(new RegisterApplicantCommand(
@@ -49,7 +52,7 @@ public class RegistrationWebController {
         } catch (DuplicateEmailException exception) {
             errors.rejectValue("email", "email.duplicate", "Обліковий запис з таким email уже існує. Увійдіть або вкажіть іншу пошту.");
             response.setStatus(HttpServletResponse.SC_CONFLICT);
-            return "register/applicant";
+            return APPLICANT_FORM_VIEW;
         }
         return "redirect:/login?registered";
     }
@@ -57,7 +60,7 @@ public class RegistrationWebController {
     @GetMapping("/fund")
     public String fundForm(Model model) {
         model.addAttribute("form", FundRegistrationForm.empty());
-        return "register/fund";
+        return FUND_FORM_VIEW;
     }
 
     @PostMapping("/fund")
@@ -72,7 +75,7 @@ public class RegistrationWebController {
         }
         if (errors.hasErrors()) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            return "register/fund";
+            return FUND_FORM_VIEW;
         }
         try {
             registration.registerFund(new RegisterFundCommand(form.firstName(), form.lastName(), form.password(),
@@ -81,11 +84,11 @@ public class RegistrationWebController {
         } catch (DuplicateEmailException exception) {
             errors.rejectValue("email", "email.duplicate", "Обліковий запис з таким email уже існує. Увійдіть або вкажіть іншу пошту.");
             response.setStatus(HttpServletResponse.SC_CONFLICT);
-            return "register/fund";
+            return FUND_FORM_VIEW;
         } catch (DuplicateFundException exception) {
             errors.rejectValue("edrpou", "edrpou.duplicate", "Фонд з таким кодом ЄДРПОУ уже зареєстровано.");
             response.setStatus(HttpServletResponse.SC_CONFLICT);
-            return "register/fund";
+            return FUND_FORM_VIEW;
         }
         return "redirect:/login?registeredFund";
     }

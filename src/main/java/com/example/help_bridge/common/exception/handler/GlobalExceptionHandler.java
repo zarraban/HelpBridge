@@ -51,6 +51,11 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final String TIMESTAMP_PROPERTY = "timestamp";
+    private static final String DUPLICATE_RESOURCE_TYPE = "https://api.example.com/errors/duplicate-resource";
+    private static final String DUPLICATE_RESOURCE_TITLE = "Resource Already Exists";
+    private static final String ERRORS_PROPERTY = "errors";
+
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(Exception.class)
@@ -68,7 +73,7 @@ public class GlobalExceptionHandler {
 
         problemDetail.setTitle("Internal Server Error");
         problemDetail.setType(URI.create("https://api.example.com/errors/internal-server-error"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
 
         return problemDetail;
     }
@@ -91,8 +96,8 @@ public class GlobalExceptionHandler {
                         (existing, _) -> existing
                 ));
 
-        problemDetail.setProperty("errors", errors);
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(ERRORS_PROPERTY, errors);
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
 
         return problemDetail;
     }
@@ -120,8 +125,8 @@ public class GlobalExceptionHandler {
             }
         }
 
-        problemDetail.setProperty("errors", errors);
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(ERRORS_PROPERTY, errors);
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
 
         return problemDetail;
     }
@@ -151,8 +156,8 @@ public class GlobalExceptionHandler {
             cleanErrors.put(cleanField, message);
         });
 
-        problemDetail.setProperty("errors", cleanErrors);
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(ERRORS_PROPERTY, cleanErrors);
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
 
         return problemDetail;
     }
@@ -165,7 +170,7 @@ public class GlobalExceptionHandler {
         );
         problemDetail.setTitle("Type Mismatch");
         problemDetail.setType(URI.create("https://api.example.com/errors/type-mismatch"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -177,7 +182,7 @@ public class GlobalExceptionHandler {
         );
         problemDetail.setTitle("Malformed Request");
         problemDetail.setType(URI.create("https://api.example.com/errors/malformed-request"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -200,7 +205,7 @@ public class GlobalExceptionHandler {
         );
         problemDetail.setTitle("Resource Not Found");
         problemDetail.setType(URI.create("https://api.example.com/errors/not-found"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -214,7 +219,7 @@ public class GlobalExceptionHandler {
 
         problemDetail.setTitle("Invalid State Transition");
         problemDetail.setType(URI.create("https://api.example.com/errors/invalid-state"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -226,7 +231,7 @@ public class GlobalExceptionHandler {
         );
         problemDetail.setTitle("Fund Has Requests");
         problemDetail.setType(URI.create("https://api.example.com/errors/fund-has-requests"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -238,7 +243,7 @@ public class GlobalExceptionHandler {
         );
         problemDetail.setTitle("Invalid Fund Status Transition");
         problemDetail.setType(URI.create("https://api.example.com/errors/invalid-fund-status-transition"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -248,9 +253,9 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT,
                 ex.getMessage()
         );
-        problemDetail.setTitle("Resource Already Exists");
-        problemDetail.setType(URI.create("https://api.example.com/errors/duplicate-resource"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setTitle(DUPLICATE_RESOURCE_TITLE);
+        problemDetail.setType(URI.create(DUPLICATE_RESOURCE_TYPE));
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -262,7 +267,7 @@ public class GlobalExceptionHandler {
         );
         problemDetail.setTitle("Invalid Evidence");
         problemDetail.setType(URI.create("https://api.example.com/errors/invalid-evidence"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -275,7 +280,7 @@ public class GlobalExceptionHandler {
         );
         problemDetail.setTitle("Invalid Request State");
         problemDetail.setType(URI.create("https://api.example.com/errors/invalid-request-state"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
     @ExceptionHandler(SystemAdminNotFoundException.class)
@@ -286,7 +291,7 @@ public class GlobalExceptionHandler {
         );
         problemDetail.setTitle("Resource Not Found");
         problemDetail.setType(URI.create("https://api.example.com/errors/not-found"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -299,7 +304,7 @@ public class GlobalExceptionHandler {
         problemDetail.setTitle("Доступ заборонено");
         problemDetail.setType(URI.create("https://api.example.com/errors/forbidden"));
         problemDetail.setInstance(URI.create(request.getRequestURI()));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -309,9 +314,9 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT,
                 ex.getMessage()
         );
-        problemDetail.setTitle("Resource Already Exists");
-        problemDetail.setType(URI.create("https://api.example.com/errors/duplicate-resource"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setTitle(DUPLICATE_RESOURCE_TITLE);
+        problemDetail.setType(URI.create(DUPLICATE_RESOURCE_TYPE));
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -324,9 +329,9 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT,
                 ex.getMessage()
         );
-        problemDetail.setTitle("Resource Already Exists");
-        problemDetail.setType(URI.create("https://api.example.com/errors/duplicate-resource"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setTitle(DUPLICATE_RESOURCE_TITLE);
+        problemDetail.setType(URI.create(DUPLICATE_RESOURCE_TYPE));
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -338,7 +343,7 @@ public class GlobalExceptionHandler {
         );
         problemDetail.setTitle("Admin Has Verification Acts");
         problemDetail.setType(URI.create("https://api.example.com/errors/admin-has-verification-acts"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -350,7 +355,7 @@ public class GlobalExceptionHandler {
         );
         problemDetail.setTitle("Concurrent Modification");
         problemDetail.setType(URI.create("https://api.example.com/errors/concurrent-modification"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 
@@ -362,7 +367,7 @@ public class GlobalExceptionHandler {
         );
         problemDetail.setTitle("Invalid Assistance Type");
         problemDetail.setType(URI.create("https://api.example.com/errors/invalid-assistance-type"));
-        problemDetail.setProperty("timestamp", Instant.now());
+        problemDetail.setProperty(TIMESTAMP_PROPERTY, Instant.now());
         return problemDetail;
     }
 

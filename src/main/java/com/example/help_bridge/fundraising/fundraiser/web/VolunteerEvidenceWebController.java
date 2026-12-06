@@ -21,6 +21,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @PreAuthorize("hasRole('VOLUNTEER')")
 @RequiredArgsConstructor
 public class VolunteerEvidenceWebController {
+
+    private static final String EVIDENCE_FORM_VIEW = "volunteer-workspace/evidence-form";
+
     private final VolunteerWorkspaceService workspace;
     private final EvidenceService evidences;
 
@@ -28,13 +31,13 @@ public class VolunteerEvidenceWebController {
     public String form(@PathVariable Long fundraiserId, Model model, HttpServletResponse response) {
         prepare(fundraiserId, model, response);
         model.addAttribute("form", new EvidenceForm(null, null, null, null, null, null));
-        return "volunteer-workspace/evidence-form";
+        return EVIDENCE_FORM_VIEW;
     }
 
     @PostMapping
     public String create(@PathVariable Long fundraiserId, @Valid @ModelAttribute("form") EvidenceForm form,
                          BindingResult errors, Model model, HttpServletResponse response, RedirectAttributes redirect) {
-        if (!prepare(fundraiserId, model, response)) return "volunteer-workspace/evidence-form";
+        if (!prepare(fundraiserId, model, response)) return EVIDENCE_FORM_VIEW;
         if (form.isEmpty()) errors.reject("evidence.empty", "Заповніть хоча б одне поле: номер квитанції, фото, відгук отримувача або звіт.");
         if (form.attachmentUrl() != null && !RequestDocumentLink.isSafeWebUrl(form.attachmentUrl())) {
             errors.rejectValue("attachmentUrl", "evidence.url", "Вкажіть повне HTTP/HTTPS-посилання без логіна та пароля.");
@@ -45,16 +48,16 @@ public class VolunteerEvidenceWebController {
         if (form.hasReportDetailsWithoutTitle()) {
             errors.rejectValue("reportTitle", "evidence.reportTitle", "Вкажіть назву звіту: що це за звіт.");
         }
-        if (errors.hasErrors()) return "volunteer-workspace/evidence-form";
+        if (errors.hasErrors()) return EVIDENCE_FORM_VIEW;
         try {
             evidences.addEvidenceToFundraiser(fundraiserId, form.toRequest());
         } catch (InvalidEvidenceException exception) {
             errors.reject("evidence.invalid", "Доказ не збережено. Перевірте номер квитанції (від 5 символів) та посилання на фото у форматі .jpg, .jpeg або .png.");
-            return "volunteer-workspace/evidence-form";
+            return EVIDENCE_FORM_VIEW;
         } catch (InvalidFundraiserStateException exception) {
             model.addAttribute("canAddEvidence", false);
             response.setStatus(HttpServletResponse.SC_CONFLICT);
-            return "volunteer-workspace/evidence-form";
+            return EVIDENCE_FORM_VIEW;
         } catch (FundraiserNotFoundException exception) {
             redirect.addFlashAttribute("error", "Збір більше недоступний. Перевірте актуальні призначення.");
             return "redirect:/my/assignments";

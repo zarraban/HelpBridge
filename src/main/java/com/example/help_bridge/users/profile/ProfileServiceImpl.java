@@ -24,6 +24,8 @@ import java.util.function.Consumer;
 @Transactional
 public class ProfileServiceImpl implements ProfileService {
 
+    private static final String ACCOUNT_NOT_FOUND_MESSAGE = "Account not found";
+
     private final UserRepository users;
     private final FundRepresentativeRepository representatives;
     private final VolunteerRepository volunteers;
@@ -99,19 +101,19 @@ public class ProfileServiceImpl implements ProfileService {
             case APPLICANT -> users.findByEmailIgnoreCase(email).map(u -> new Account(type, u.getId(), u.getEmail(),
                     u.getFirstName(), u.getLastName(), u.getPhone(), u.getPasswordHash(),
                     n -> { u.setFirstName(n[0]); u.setLastName(n[1]); }, u::setPhone,
-                    u::setPasswordHash, e -> { u.setEmail(e); u.setEmailVerified(false); })).orElseThrow(() -> new AccessDeniedException("Account not found"));
+                    u::setPasswordHash, e -> { u.setEmail(e); u.setEmailVerified(false); })).orElseThrow(() -> new AccessDeniedException(ACCOUNT_NOT_FOUND_MESSAGE));
             case FUND_REPRESENTATIVE -> representatives.findByEmailIgnoreCase(email).map(r -> new Account(type, r.getId(),
                     r.getEmail(), r.getFirstName(), r.getLastName(), r.getPhone(), r.getPasswordHash(),
                     n -> { r.setFirstName(n[0]); r.setLastName(n[1]); }, r::setPhone,
-                    r::setPasswordHash, e -> { r.setEmail(e); r.setEmailVerified(false); })).orElseThrow(() -> new AccessDeniedException("Account not found"));
+                    r::setPasswordHash, e -> { r.setEmail(e); r.setEmailVerified(false); })).orElseThrow(() -> new AccessDeniedException(ACCOUNT_NOT_FOUND_MESSAGE));
             case VOLUNTEER -> volunteers.findByEmail(email.toLowerCase(Locale.ROOT)).map(v -> new Account(type, v.getId(),
                     v.getEmail(), v.getFirstName(), v.getLastName(), v.getPhone(), v.getPasswordHash(),
                     n -> { v.setFirstName(n[0]); v.setLastName(n[1]); }, v::setPhone,
-                    v::setPasswordHash, null)).orElseThrow(() -> new AccessDeniedException("Account not found"));
+                    v::setPasswordHash, null)).orElseThrow(() -> new AccessDeniedException(ACCOUNT_NOT_FOUND_MESSAGE));
             case SYSTEM_ADMIN -> admins.findByEmailIgnoreCase(email).map(a -> new Account(type, a.getId(),
                     a.getEmail(), a.getFirstName(), a.getLastName(), null, a.getPasswordHash(),
                     n -> { a.setFirstName(n[0]); a.setLastName(n[1]); }, null,
-                    a::setPasswordHash, null)).orElseThrow(() -> new AccessDeniedException("Account not found"));
+                    a::setPasswordHash, null)).orElseThrow(() -> new AccessDeniedException(ACCOUNT_NOT_FOUND_MESSAGE));
         };
     }
 

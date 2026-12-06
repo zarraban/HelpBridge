@@ -19,6 +19,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('FUND_REPRESENTATIVE')")
 public class VolunteerWebController {
+
+    private static final String VOLUNTEER_FORM_VIEW = "volunteers/form";
+    private static final String MESSAGE_ATTRIBUTE = "message";
+    private static final String FUND_ID_ATTRIBUTE = "fundId";
+
     private final VolunteerService volunteers;
     private final VolunteerAccessPolicy access;
     private final RequestAccessPolicy identity;
@@ -34,7 +39,7 @@ public class VolunteerWebController {
     @GetMapping("/funds/{fundId}/volunteers")
     public String list(@PathVariable Long fundId, Model model) {
         model.addAttribute("volunteers", volunteers.getFundVolunteers(fundId));
-        model.addAttribute("fundId", fundId);
+        model.addAttribute(FUND_ID_ATTRIBUTE, fundId);
         return "volunteers/list";
     }
 
@@ -43,7 +48,7 @@ public class VolunteerWebController {
         access.requireManageFund(fundId);
         prepare(fundId, null, model);
         model.addAttribute("form", new RegisterVolunteerForm("", "", "", "", ""));
-        return "volunteers/form";
+        return VOLUNTEER_FORM_VIEW;
     }
 
     @PostMapping("/funds/{fundId}/volunteers")
@@ -51,14 +56,14 @@ public class VolunteerWebController {
                          BindingResult errors, Model model, HttpServletResponse response, RedirectAttributes redirect) {
         access.requireManageFund(fundId);
         prepare(fundId, null, model);
-        if (errors.hasErrors()) return "volunteers/form";
+        if (errors.hasErrors()) return VOLUNTEER_FORM_VIEW;
         try {
             volunteers.registerVolunteer(new RegisterVolunteerCommand(fundId, form.firstName(), form.lastName(),
                     form.email(), form.phone(), form.password()));
         } catch (DuplicateVolunteerException exception) {
             return duplicate(errors, response);
         }
-        redirect.addFlashAttribute("message", "Волонтера додано до команди.");
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Волонтера додано до команди.");
         return listRedirect(fundId);
     }
 
@@ -67,7 +72,7 @@ public class VolunteerWebController {
         var volunteer = volunteers.getFundVolunteer(fundId, volunteerId);
         prepare(fundId, volunteerId, model);
         model.addAttribute("form", new VolunteerForm(volunteer.firstName(), volunteer.lastName(), volunteer.email(), volunteer.phone()));
-        return "volunteers/form";
+        return VOLUNTEER_FORM_VIEW;
     }
 
     @PostMapping("/funds/{fundId}/volunteers/{volunteerId}")
@@ -76,21 +81,21 @@ public class VolunteerWebController {
                          Model model, HttpServletResponse response, RedirectAttributes redirect) {
         volunteers.getFundVolunteer(fundId, volunteerId);
         prepare(fundId, volunteerId, model);
-        if (errors.hasErrors()) return "volunteers/form";
+        if (errors.hasErrors()) return VOLUNTEER_FORM_VIEW;
         try {
             volunteers.updateVolunteer(new UpdateVolunteerCommand(volunteerId, fundId,
                     form.firstName(), form.lastName(), form.email(), form.phone()));
         } catch (DuplicateVolunteerException exception) {
             return duplicate(errors, response);
         }
-        redirect.addFlashAttribute("message", "Дані волонтера збережено.");
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Дані волонтера збережено.");
         return listRedirect(fundId);
     }
 
     @GetMapping("/funds/{fundId}/volunteers/{volunteerId}/delete")
     public String deleteForm(@PathVariable Long fundId, @PathVariable Long volunteerId, Model model) {
         model.addAttribute("volunteer", volunteers.getFundVolunteer(fundId, volunteerId));
-        model.addAttribute("fundId", fundId);
+        model.addAttribute(FUND_ID_ATTRIBUTE, fundId);
         return "volunteers/delete";
     }
 
@@ -98,7 +103,7 @@ public class VolunteerWebController {
     public String delete(@PathVariable Long fundId, @PathVariable Long volunteerId, RedirectAttributes redirect) {
         try {
             volunteers.removeVolunteer(fundId, volunteerId);
-            redirect.addFlashAttribute("message", "Волонтера видалено з команди. Історію роботи збережено.");
+            redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Волонтера видалено з команди. Історію роботи збережено.");
         } catch (VolunteerHasActiveAssignmentsException exception) {
             redirect.addFlashAttribute("error", exception.getMessage());
         } catch (VolunteerNotFoundException exception) {
@@ -108,7 +113,7 @@ public class VolunteerWebController {
     }
 
     private void prepare(Long fundId, Long volunteerId, Model model) {
-        model.addAttribute("fundId", fundId);
+        model.addAttribute(FUND_ID_ATTRIBUTE, fundId);
         model.addAttribute("volunteerId", volunteerId);
         model.addAttribute("editing", volunteerId != null);
     }
@@ -116,7 +121,7 @@ public class VolunteerWebController {
     private String duplicate(BindingResult errors, HttpServletResponse response) {
         errors.reject("volunteer.duplicate", "Email або телефон уже належить іншому волонтеру. Перевірте обидва поля.");
         response.setStatus(HttpServletResponse.SC_CONFLICT);
-        return "volunteers/form";
+        return VOLUNTEER_FORM_VIEW;
     }
 
     private String listRedirect(Long fundId) { return "redirect:/funds/" + fundId + "/volunteers"; }

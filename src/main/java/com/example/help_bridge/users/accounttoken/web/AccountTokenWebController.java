@@ -21,6 +21,7 @@ public class AccountTokenWebController {
     private static final String FORGOT = "account/forgot-password";
     private static final String RESET = "account/reset-password";
     private static final String RESULT = "account/link-result";
+    private static final String SUCCESS_ATTRIBUTE = "success";
 
     private final AccountTokenService tokens;
 
@@ -28,10 +29,10 @@ public class AccountTokenWebController {
     public String verifyEmail(@RequestParam(required = false) String token, Model model, HttpServletResponse response) {
         try {
             tokens.verifyEmail(token);
-            model.addAttribute("success", true);
+            model.addAttribute(SUCCESS_ATTRIBUTE, true);
         } catch (InvalidAccountTokenException exception) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            model.addAttribute("success", false);
+            model.addAttribute(SUCCESS_ATTRIBUTE, false);
         }
         model.addAttribute("kind", "verify");
         return RESULT;
@@ -79,7 +80,7 @@ public class AccountTokenWebController {
     public String resetForm(@RequestParam(required = false) String token, Model model, HttpServletResponse response) {
         if (!tokens.isPasswordResetTokenValid(token)) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            model.addAttribute("success", false);
+            model.addAttribute(SUCCESS_ATTRIBUTE, false);
             model.addAttribute("kind", "reset");
             return RESULT;
         }
@@ -98,7 +99,7 @@ public class AccountTokenWebController {
             tokens.resetPassword(form.token(), form.password());
         } catch (InvalidAccountTokenException exception) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            model.addAttribute("success", false);
+            model.addAttribute(SUCCESS_ATTRIBUTE, false);
             model.addAttribute("kind", "reset");
             return RESULT;
         }

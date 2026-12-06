@@ -17,6 +17,9 @@ import java.util.List;
 @Component
 public class StatusNotificationListener {
 
+    private static final String REQUEST_MESSAGE_PREFIX = "Вашу заявку №";
+    private static final String GREETING_PREFIX = "Вітаємо, ";
+
     private final NotificationService notifications;
     private final VolunteerRepository volunteers;
     private final String baseUrl;
@@ -34,7 +37,7 @@ public class StatusNotificationListener {
         volunteers.findById(event.volunteerId()).ifPresent(volunteer -> notifications.scheduleEmails(
                 List.of(volunteer.getEmail()),
                 "Вам призначено збір №" + event.fundraiserId(),
-                "Вітаємо, " + volunteer.getFirstName() + "! Вас призначено на збір №" + event.fundraiserId()
+                GREETING_PREFIX + volunteer.getFirstName() + "! Вас призначено на збір №" + event.fundraiserId()
                         + ". Відкрийте «Мої призначення», щоб переглянути деталі, додати докази або повернути завдання:\n"
                         + baseUrl + "/my/assignments"));
     }
@@ -60,15 +63,15 @@ public class StatusNotificationListener {
         switch (event.status()) {
             case NEW -> {
                 subject = "Вашу заявку схвалено";
-                body = "Вашу заявку №" + event.requestId() + " схвалено адміністратором. Вона доступна фондам у спільному пулі.";
+                body = REQUEST_MESSAGE_PREFIX + event.requestId() + " схвалено адміністратором. Вона доступна фондам у спільному пулі.";
             }
             case REJECTED -> {
                 subject = "Вашу заявку відхилено";
-                body = "Вашу заявку №" + event.requestId() + " відхилено адміністратором.";
+                body = REQUEST_MESSAGE_PREFIX + event.requestId() + " відхилено адміністратором.";
             }
             case IN_PROGRESS -> {
                 subject = "Фонд взяв вашу заявку в роботу";
-                body = "Вашу заявку №" + event.requestId() + " взято в роботу. Фонд зв'яжеться з вами за вказаними контактами.";
+                body = REQUEST_MESSAGE_PREFIX + event.requestId() + " взято в роботу. Фонд зв'яжеться з вами за вказаними контактами.";
             }
             case CLOSED -> {
                 subject = "Вашу заявку закрито";
@@ -78,7 +81,7 @@ public class StatusNotificationListener {
                 return;
             }
         }
-        StringBuilder text = new StringBuilder("Вітаємо, " + event.requesterName() + "! " + body);
+        StringBuilder text = new StringBuilder(GREETING_PREFIX + event.requesterName() + "! " + body);
         appendComment(text, event.comment());
         notifications.scheduleEmails(List.of(event.requesterEmail()), subject, text.toString());
     }
@@ -88,7 +91,7 @@ public class StatusNotificationListener {
     public void onAccountLinkRequested(AccountLinkRequestedEvent event) {
         boolean reset = event.purpose() == AccountTokenPurpose.PASSWORD_RESET;
         String subject = reset ? "Відновлення пароля у HelpBridge" : "Підтвердіть email у HelpBridge";
-        String text = "Вітаємо, " + event.name() + "!\n\n"
+        String text = GREETING_PREFIX + event.name() + "!\n\n"
                 + (reset ? "Щоб встановити новий пароль, перейдіть за посиланням (діє 30 хвилин):\n"
                 : "Щоб підтвердити email, перейдіть за посиланням (діє 24 години):\n")
                 + event.link() + "\n\n"

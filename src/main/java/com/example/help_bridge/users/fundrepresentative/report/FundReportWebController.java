@@ -20,6 +20,8 @@ import java.time.LocalDate;
 @RequiredArgsConstructor
 public class FundReportWebController {
 
+    private static final String FUND_ID_ATTRIBUTE = "fundId";
+
     private final FundReportService reports;
     private final RequestAccessPolicy access;
 
@@ -34,7 +36,7 @@ public class FundReportWebController {
     @GetMapping("/funds/{fundId}/report")
     public String form(@PathVariable Long fundId, Model model) {
         access.currentViewer().requireFundView(fundId);
-        model.addAttribute("fundId", fundId);
+        model.addAttribute(FUND_ID_ATTRIBUTE, fundId);
         model.addAttribute("form", new VolunteerStatisticsRequest(null, null));
         model.addAttribute("today", LocalDate.now());
         return "funds/report";
@@ -45,7 +47,7 @@ public class FundReportWebController {
                                   @Valid @ModelAttribute("form") VolunteerStatisticsRequest form,
                                   BindingResult errors, Model model) {
         access.currentViewer().requireFundView(fundId);
-        model.addAttribute("fundId", fundId);
+        model.addAttribute(FUND_ID_ATTRIBUTE, fundId);
         if (errors.hasErrors()) {
             return "redirect:/funds/" + fundId + "/report";
         }
@@ -57,7 +59,7 @@ public class FundReportWebController {
     public String results(@PathVariable Long fundId, @Valid @ModelAttribute("form") VolunteerStatisticsRequest form,
                           BindingResult errors, Model model) {
         access.currentViewer().requireFundView(fundId);
-        model.addAttribute("fundId", fundId);
+        model.addAttribute(FUND_ID_ATTRIBUTE, fundId);
         model.addAttribute("today", LocalDate.now());
         if (!errors.hasErrors()) {
             model.addAttribute("report", reports.getReport(fundId, form));
