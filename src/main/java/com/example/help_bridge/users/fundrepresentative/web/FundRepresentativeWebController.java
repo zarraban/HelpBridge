@@ -30,6 +30,12 @@ import static com.example.help_bridge.common.web.ManagementPages.field;
 @RequiredArgsConstructor
 public class FundRepresentativeWebController {
     private static final String PATH = "/fund-representatives";
+    private static final String LAST_NAME_LABEL = "Прізвище";
+    private static final String EMAIL_LABEL = "Електронна пошта";
+    private static final String EMAIL_FIELD = "email";
+    private static final String MESSAGE_ATTRIBUTE = "message";
+    private static final String REDIRECT_PREFIX = "redirect:";
+
     private final FundRepresentativeService service;
 
     @GetMapping
@@ -38,7 +44,7 @@ public class FundRepresentativeWebController {
                 .map(item -> new Row(item.id(), List.of(item.firstName(), item.lastName(), item.email(), String.valueOf(item.fundId()))))
                 .toList();
         return ManagementPages.list(model, "Представники фондів", PATH,
-                List.of("Ім’я", "Прізвище", "Електронна пошта", "Фонд"), rows);
+                List.of("Ім’я", LAST_NAME_LABEL, EMAIL_LABEL, "Фонд"), rows);
     }
 
     @GetMapping("/new")
@@ -54,20 +60,20 @@ public class FundRepresentativeWebController {
         try {
             service.create(form);
         } catch (DuplicateFundRepresentativeException exception) {
-            errors.rejectValue("email", "duplicate", "Обліковий запис із цією адресою вже існує.");
+            errors.rejectValue(EMAIL_FIELD, "duplicate", "Обліковий запис із цією адресою вже існує.");
         } catch (FundNotFoundException exception) {
             errors.rejectValue("fundId", "missing", "Фонд не знайдено.");
         }
         if (errors.hasErrors()) return createPage(model);
-        redirect.addFlashAttribute("message", "Запис створено.");
-        return "redirect:" + PATH;
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Запис створено.");
+        return REDIRECT_PREFIX + PATH;
     }
 
     private String createPage(Model model) {
         return ManagementPages.form(model, "Додати представника", PATH + "/new", PATH,
                 field("firstName", "Ім’я"),
-                field("lastName", "Прізвище"),
-                field("email", "Електронна пошта", "email"),
+                field("lastName", LAST_NAME_LABEL),
+                field(EMAIL_FIELD, EMAIL_LABEL, EMAIL_FIELD),
                 field("phone", "Телефон", "tel"),
                 field("password", "Пароль", "password"),
                 field("fundId", "Номер фонду", "number"));
@@ -87,18 +93,18 @@ public class FundRepresentativeWebController {
         try {
             service.update(id, form);
         } catch (DuplicateFundRepresentativeException exception) {
-            errors.rejectValue("email", "duplicate", "Обліковий запис із цією адресою вже існує.");
+            errors.rejectValue(EMAIL_FIELD, "duplicate", "Обліковий запис із цією адресою вже існує.");
         }
         if (errors.hasErrors()) return editPage(id, model);
-        redirect.addFlashAttribute("message", "Зміни збережено.");
-        return "redirect:" + PATH;
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Зміни збережено.");
+        return REDIRECT_PREFIX + PATH;
     }
 
     private String editPage(Long id, Model model) {
         return ManagementPages.form(model, "Редагувати представника", PATH + "/" + id + "/edit", PATH,
                 field("firstName", "Ім’я"),
-                field("lastName", "Прізвище"),
-                field("email", "Електронна пошта", "email"),
+                field("lastName", LAST_NAME_LABEL),
+                field(EMAIL_FIELD, EMAIL_LABEL, EMAIL_FIELD),
                 field("phone", "Телефон", "tel"));
     }
 
@@ -111,7 +117,7 @@ public class FundRepresentativeWebController {
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes redirect) {
         service.delete(id);
-        redirect.addFlashAttribute("message", "Запис видалено.");
-        return "redirect:" + PATH;
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Запис видалено.");
+        return REDIRECT_PREFIX + PATH;
     }
 }

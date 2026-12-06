@@ -55,6 +55,7 @@ class AuditAspectTest {
 
         @AuditAction("VOID_OPERATION")
         public void voidOperation() {
+            // The audit test needs a successful void method with no result or side effects.
         }
 
         @AuditAction

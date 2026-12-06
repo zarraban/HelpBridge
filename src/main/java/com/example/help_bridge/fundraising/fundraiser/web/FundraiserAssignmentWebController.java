@@ -26,6 +26,9 @@ import java.util.List;
 @PreAuthorize("hasRole('FUND_REPRESENTATIVE')")
 @RequiredArgsConstructor
 public class FundraiserAssignmentWebController {
+
+    private static final String ASSIGNMENT_FORM_VIEW = "fundraisers/assignment-form";
+
     private final FundraiserService fundraisers;
     private final FundraiserAssignmentService assignments;
     private final RequestService requests;
@@ -36,7 +39,7 @@ public class FundraiserAssignmentWebController {
     public String form(@PathVariable Long fundraiserId, Model model) {
         prepare(fundraiserId, model);
         model.addAttribute("form", new AssignVolunteerForm(null));
-        return "fundraisers/assignment-form";
+        return ASSIGNMENT_FORM_VIEW;
     }
 
     @PostMapping
@@ -45,13 +48,13 @@ public class FundraiserAssignmentWebController {
         var available = prepare(fundraiserId, model);
         if (!(Boolean) model.getAttribute("canAssign")) {
             response.setStatus(HttpServletResponse.SC_CONFLICT);
-            return "fundraisers/assignment-form";
+            return ASSIGNMENT_FORM_VIEW;
         }
-        if (errors.hasErrors()) return "fundraisers/assignment-form";
+        if (errors.hasErrors()) return ASSIGNMENT_FORM_VIEW;
         if (available.stream().noneMatch(v -> v.id().equals(form.volunteerId()))) {
             errors.rejectValue("volunteerId", "assignment.unavailable", "Цей волонтер більше недоступний для призначення. Оберіть волонтера з актуального списку.");
             response.setStatus(HttpServletResponse.SC_CONFLICT);
-            return "fundraisers/assignment-form";
+            return ASSIGNMENT_FORM_VIEW;
         }
         try {
             assignments.assignVolunteerToFund(fundraiserId, new AssignVolunteerRequest(form.volunteerId()));
@@ -59,7 +62,7 @@ public class FundraiserAssignmentWebController {
             response.setStatus(HttpServletResponse.SC_CONFLICT);
             errors.reject("assignment.conflict", "Призначення не виконано: волонтер уже призначений, став неактивним або збір закрито. Перевірте актуальні дані.");
             prepare(fundraiserId, model);
-            return "fundraisers/assignment-form";
+            return ASSIGNMENT_FORM_VIEW;
         }
         redirect.addFlashAttribute("message", "Волонтера призначено на збір.");
         return "redirect:/fundraisers/" + fundraiserId + "#assignments";

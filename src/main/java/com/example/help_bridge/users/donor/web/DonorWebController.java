@@ -36,12 +36,20 @@ import static com.example.help_bridge.common.web.ManagementPages.field;
 @RequiredArgsConstructor
 public class DonorWebController {
     private static final String PATH = "/donors";
+    private static final String EMAIL_LABEL = "Електронна пошта";
+    private static final String PHONE_FIELD = "phone";
+    private static final String REDIRECT_PREFIX = "redirect:";
+    private static final String LAST_NAME_LABEL = "Прізвище";
+    private static final String FUNDRAISER_ID_ATTRIBUTE = "fundraiserId";
+    private static final String EMAIL_FIELD = "email";
+    private static final String MESSAGE_ATTRIBUTE = "message";
+
     private static final int PAGE_SIZE = 10;
     private final DonorService service;
 
     @InitBinder("form")
     void bindForm(WebDataBinder binder) {
-        binder.registerCustomEditor(String.class, "phone", new StringTrimmerEditor(true));
+        binder.registerCustomEditor(String.class, PHONE_FIELD, new StringTrimmerEditor(true));
     }
 
     @GetMapping
@@ -59,7 +67,7 @@ public class DonorWebController {
                 .map(item -> new Row(item.id(), List.of(item.firstName(), item.lastName(), item.email(), String.valueOf(item.fundraiserId()))))
                 .toList();
         return ManagementPages.list(model, "Донори", PATH,
-                List.of("Ім’я", "Прізвище", "Електронна пошта", "Збір"), rows);
+                List.of("Ім’я", LAST_NAME_LABEL, EMAIL_LABEL, "Збір"), rows);
     }
 
     @GetMapping("/new")
@@ -75,20 +83,20 @@ public class DonorWebController {
         try {
             service.addNewDonor(form);
         } catch (FundraiserNotFoundException exception) {
-            errors.rejectValue("fundraiserId", "missing", "Збір не знайдено.");
+            errors.rejectValue(FUNDRAISER_ID_ATTRIBUTE, "missing", "Збір не знайдено.");
         }
         if (errors.hasErrors()) return createPage(model);
-        redirect.addFlashAttribute("message", "Запис створено.");
-        return "redirect:" + PATH;
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Запис створено.");
+        return REDIRECT_PREFIX + PATH;
     }
 
     private String createPage(Model model) {
         return ManagementPages.form(model, "Додати донора", PATH + "/new", PATH,
                 field("firstName", "Ім’я"),
-                field("lastName", "Прізвище"),
-                field("email", "Електронна пошта", "email"),
-                field("phone", "Телефон", "tel"),
-                field("fundraiserId", "Номер збору", "number"));
+                field("lastName", LAST_NAME_LABEL),
+                field(EMAIL_FIELD, EMAIL_LABEL, EMAIL_FIELD),
+                field(PHONE_FIELD, "Телефон", "tel"),
+                field(FUNDRAISER_ID_ATTRIBUTE, "Номер збору", "number"));
     }
 
     @GetMapping("/{id}/edit")
@@ -105,20 +113,20 @@ public class DonorWebController {
         try {
             service.updateDonorFields(id, form);
         } catch (FundraiserNotFoundException exception) {
-            errors.rejectValue("fundraiserId", "missing", "Збір не знайдено.");
+            errors.rejectValue(FUNDRAISER_ID_ATTRIBUTE, "missing", "Збір не знайдено.");
         }
         if (errors.hasErrors()) return editPage(id, model);
-        redirect.addFlashAttribute("message", "Зміни збережено.");
-        return "redirect:" + PATH;
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Зміни збережено.");
+        return REDIRECT_PREFIX + PATH;
     }
 
     private String editPage(Long id, Model model) {
         return ManagementPages.form(model, "Редагувати донора", PATH + "/" + id + "/edit", PATH,
                 field("firstName", "Ім’я"),
-                field("lastName", "Прізвище"),
-                field("email", "Електронна пошта", "email"),
-                field("phone", "Телефон", "tel"),
-                field("fundraiserId", "Номер збору", "number"));
+                field("lastName", LAST_NAME_LABEL),
+                field(EMAIL_FIELD, EMAIL_LABEL, EMAIL_FIELD),
+                field(PHONE_FIELD, "Телефон", "tel"),
+                field(FUNDRAISER_ID_ATTRIBUTE, "Номер збору", "number"));
     }
 
     @GetMapping("/{id}/delete")
@@ -130,7 +138,7 @@ public class DonorWebController {
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes redirect) {
         service.deleteDonorById(id);
-        redirect.addFlashAttribute("message", "Запис видалено.");
-        return "redirect:" + PATH;
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Запис видалено.");
+        return REDIRECT_PREFIX + PATH;
     }
 }

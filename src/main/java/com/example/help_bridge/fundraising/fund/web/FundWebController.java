@@ -42,6 +42,27 @@ import static com.example.help_bridge.common.web.ManagementPages.field;
 @PreAuthorize("hasAnyRole('SYSTEM_ADMIN', 'FUND_REPRESENTATIVE')")
 @RequiredArgsConstructor
 public class FundWebController {
+
+    private static final String TEXTAREA_TYPE = "textarea";
+    private static final String EMAIL_LABEL = "Електронна пошта";
+    private static final String REGISTERED_ADDRESS_FIELD = "registeredAddress";
+    private static final String PHONE_LABEL = "Телефон";
+    private static final String WEBSITE_LABEL = "Вебсайт";
+    private static final String CORPORATE_EMAIL_FIELD = "corpEmail";
+    private static final String PHONE_NUMBER_FIELD = "phoneNumber";
+    private static final String FUND_NAME_FIELD = "fundName";
+    private static final String STATUS_ATTRIBUTE = "status";
+    private static final String ACTUAL_ADDRESS_FIELD = "actualAddress";
+    private static final String ERROR_ATTRIBUTE = "error";
+    private static final String ACTUAL_ADDRESS_LABEL = "Фактична адреса";
+    private static final String REDIRECT_TO_FUND = "redirect:/funds/";
+    private static final String EDRPOU_FIELD = "edrpou";
+    private static final String EMAIL_TYPE = "email";
+    private static final String WEBSITE_FIELD = "website";
+    private static final String FUND_PATH_PREFIX = "/funds/";
+    private static final String REGISTERED_ADDRESS_LABEL = "Юридична адреса";
+    private static final String FUND_NAME_LABEL = "Назва фонду";
+
     private final FundService funds;
     private final RequestAccessPolicy access;
     private final FundReviewRegistry reviews;
@@ -57,7 +78,7 @@ public class FundWebController {
         var viewer = access.currentViewer();
         if (!viewer.isAdmin()) {
             if (viewer.fundId() == null) throw new AccessDeniedException("No fund assigned");
-            return "redirect:/funds/" + viewer.fundId();
+            return REDIRECT_TO_FUND + viewer.fundId();
         }
         var all = funds.getAllFunds();
         String needle = q.trim().toLowerCase(java.util.Locale.ROOT);
@@ -70,7 +91,7 @@ public class FundWebController {
                         .thenComparing(f -> f.fundName(), String.CASE_INSENSITIVE_ORDER))
                 .toList();
         model.addAttribute("funds", shown);
-        model.addAttribute("status", status);
+        model.addAttribute(STATUS_ATTRIBUTE, status);
         model.addAttribute("q", q);
         model.addAttribute("pendingCount", all.stream().filter(f -> f.status() == FundStatus.PENDING_APPROVAL).count());
         model.addAttribute("statuses", FundStatus.values());
@@ -102,18 +123,18 @@ public class FundWebController {
         try {
             return saved(funds.createFund(form).id(), redirect, "Фонд створено.");
         } catch (DuplicateFundException exception) {
-            errors.rejectValue("edrpou", "duplicate", "Фонд із цим кодом ЄДРПОУ вже існує.");
+            errors.rejectValue(EDRPOU_FIELD, "duplicate", "Фонд із цим кодом ЄДРПОУ вже існує.");
             return createPage(model);
         }
     }
 
     private String createPage(Model model) {
         return ManagementPages.form(model, "Додати фонд", "/funds/new", "/funds",
-                field("fundName", "Назва фонду"), field("edrpou", "Код ЄДРПОУ"),
-                field("bankDetail", "Банківські реквізити", "textarea"),
-                field("registeredAddress", "Юридична адреса"), field("actualAddress", "Фактична адреса"),
-                field("phoneNumber", "Телефон", "tel"), field("corpEmail", "Електронна пошта", "email"),
-                field("website", "Вебсайт", "url"));
+                field(FUND_NAME_FIELD, FUND_NAME_LABEL), field(EDRPOU_FIELD, "Код ЄДРПОУ"),
+                field("bankDetail", "Банківські реквізити", TEXTAREA_TYPE),
+                field(REGISTERED_ADDRESS_FIELD, REGISTERED_ADDRESS_LABEL), field(ACTUAL_ADDRESS_FIELD, ACTUAL_ADDRESS_LABEL),
+                field(PHONE_NUMBER_FIELD, PHONE_LABEL, "tel"), field(CORPORATE_EMAIL_FIELD, EMAIL_LABEL, EMAIL_TYPE),
+                field(WEBSITE_FIELD, WEBSITE_LABEL, "url"));
     }
 
     @GetMapping("/{id}/resubmit")
@@ -121,8 +142,8 @@ public class FundWebController {
         access.currentViewer().requireBookingFund(id);
         var fund = funds.getFundById(id);
         if (fund.status() != FundStatus.REJECTED) {
-            redirect.addFlashAttribute("error", "Повторно подати можна лише відхилений фонд.");
-            return "redirect:/funds/" + id;
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Повторно подати можна лише відхилений фонд.");
+            return REDIRECT_TO_FUND + id;
         }
         model.addAttribute("form", new FundCreateRequest(fund.fundName(), fund.edrpou(), fund.bankDetail(),
                 fund.registeredAddress(), fund.actualAddress(), fund.phoneNumber(), fund.corpEmail(),
@@ -142,21 +163,21 @@ public class FundWebController {
                     form.website(), current.socialMediaUrls()));
             return saved(id, redirect, "Дані виправлено й подано повторно. Адміністратор розгляне їх знову.");
         } catch (DuplicateFundException exception) {
-            errors.rejectValue("edrpou", "duplicate", "Фонд із цим кодом ЄДРПОУ вже існує.");
+            errors.rejectValue(EDRPOU_FIELD, "duplicate", "Фонд із цим кодом ЄДРПОУ вже існує.");
             return resubmitPage(id, model);
         } catch (InvalidFundStatusTransitionException exception) {
-            redirect.addFlashAttribute("error", "Повторно подати можна лише відхилений фонд.");
-            return "redirect:/funds/" + id;
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Повторно подати можна лише відхилений фонд.");
+            return REDIRECT_TO_FUND + id;
         }
     }
 
     private String resubmitPage(Long id, Model model) {
-        return ManagementPages.form(model, "Виправити дані й подати повторно", "/funds/" + id + "/resubmit", "/funds/" + id,
-                field("fundName", "Назва фонду"), field("edrpou", "Код ЄДРПОУ"),
-                field("bankDetail", "Банківські реквізити (IBAN)", "textarea"),
-                field("registeredAddress", "Юридична адреса"), field("actualAddress", "Фактична адреса"),
-                field("phoneNumber", "Телефон", "tel"), field("corpEmail", "Електронна пошта", "email"),
-                field("website", "Вебсайт", "url"));
+        return ManagementPages.form(model, "Виправити дані й подати повторно", FUND_PATH_PREFIX + id + "/resubmit", FUND_PATH_PREFIX + id,
+                field(FUND_NAME_FIELD, FUND_NAME_LABEL), field(EDRPOU_FIELD, "Код ЄДРПОУ"),
+                field("bankDetail", "Банківські реквізити (IBAN)", TEXTAREA_TYPE),
+                field(REGISTERED_ADDRESS_FIELD, REGISTERED_ADDRESS_LABEL), field(ACTUAL_ADDRESS_FIELD, ACTUAL_ADDRESS_LABEL),
+                field(PHONE_NUMBER_FIELD, PHONE_LABEL, "tel"), field(CORPORATE_EMAIL_FIELD, EMAIL_LABEL, EMAIL_TYPE),
+                field(WEBSITE_FIELD, WEBSITE_LABEL, "url"));
     }
 
     @GetMapping("/{id}/edit")
@@ -180,10 +201,10 @@ public class FundWebController {
     }
 
     private String editPage(Long id, Model model) {
-        return ManagementPages.form(model, "Редагувати фонд", "/funds/" + id + "/edit", "/funds/" + id,
-                field("fundName", "Назва фонду"), field("registeredAddress", "Юридична адреса"),
-                field("actualAddress", "Фактична адреса"), field("phoneNumber", "Телефон", "tel"),
-                field("corpEmail", "Електронна пошта", "email"), field("website", "Вебсайт", "url"));
+        return ManagementPages.form(model, "Редагувати фонд", FUND_PATH_PREFIX + id + "/edit", FUND_PATH_PREFIX + id,
+                field(FUND_NAME_FIELD, FUND_NAME_LABEL), field(REGISTERED_ADDRESS_FIELD, REGISTERED_ADDRESS_LABEL),
+                field(ACTUAL_ADDRESS_FIELD, ACTUAL_ADDRESS_LABEL), field(PHONE_NUMBER_FIELD, PHONE_LABEL, "tel"),
+                field(CORPORATE_EMAIL_FIELD, EMAIL_LABEL, EMAIL_TYPE), field(WEBSITE_FIELD, WEBSITE_LABEL, "url"));
     }
 
     @GetMapping("/{id}/description")
@@ -202,14 +223,14 @@ public class FundWebController {
             funds.updateFundDescription(id, form);
             return saved(id, redirect, "Опис фонду оновлено.");
         } catch (FundDescriptionNotAllowedException exception) {
-            errors.reject("status", "Опис можна змінювати після схвалення фонду.");
+            errors.reject(STATUS_ATTRIBUTE, "Опис можна змінювати після схвалення фонду.");
             return descriptionPage(id, model);
         }
     }
 
     private String descriptionPage(Long id, Model model) {
-        return ManagementPages.form(model, "Змінити опис фонду", "/funds/" + id + "/description", "/funds/" + id,
-                field("description", "Опис", "textarea"));
+        return ManagementPages.form(model, "Змінити опис фонду", FUND_PATH_PREFIX + id + "/description", FUND_PATH_PREFIX + id,
+                field("description", "Опис", TEXTAREA_TYPE));
     }
 
     @GetMapping("/{id}/status")
@@ -231,7 +252,7 @@ public class FundWebController {
             funds.updateFundStatus(id, new FundStatusUpdateRequest(form.status(), adminId, form.comment()));
             return saved(id, redirect, "Статус фонду оновлено.");
         } catch (InvalidFundStatusTransitionException exception) {
-            errors.reject("status", "Такий перехід статусу вже недоступний.");
+            errors.reject(STATUS_ATTRIBUTE, "Такий перехід статусу вже недоступний.");
             return statusPage(id, model);
         }
     }
@@ -246,7 +267,7 @@ public class FundWebController {
     @GetMapping("/{id}/delete")
     @PreAuthorize("hasRole('SYSTEM_ADMIN')")
     public String deleteConfirmation(@PathVariable Long id, Model model) {
-        return ManagementPages.delete(model, funds.getFundById(id).fundName(), "/funds/" + id + "/delete", "/funds/" + id);
+        return ManagementPages.delete(model, funds.getFundById(id).fundName(), FUND_PATH_PREFIX + id + "/delete", FUND_PATH_PREFIX + id);
     }
 
     @PostMapping("/{id}/delete")
@@ -257,14 +278,14 @@ public class FundWebController {
             redirect.addFlashAttribute("message", "Фонд видалено.");
             return "redirect:/funds";
         } catch (FundHasRequestsException exception) {
-            redirect.addFlashAttribute("error", "Фонд має пов’язані заявки і не може бути видалений.");
-            return "redirect:/funds/" + id;
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Фонд має пов’язані заявки і не може бути видалений.");
+            return REDIRECT_TO_FUND + id;
         }
     }
 
     private static String saved(Long id, RedirectAttributes redirect, String message) {
         redirect.addFlashAttribute("message", message);
-        return "redirect:/funds/" + id;
+        return REDIRECT_TO_FUND + id;
     }
 
     public record StatusForm(@NotNull FundStatus status, @Size(max = 1000) String comment) {}

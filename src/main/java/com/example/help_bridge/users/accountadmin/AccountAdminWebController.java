@@ -21,6 +21,9 @@ import java.util.NoSuchElementException;
 @RequiredArgsConstructor
 public class AccountAdminWebController {
 
+    private static final String ERROR_ATTRIBUTE = "error";
+    private static final String ACCOUNT_NOT_FOUND_MESSAGE = "Обліковий запис не знайдено.";
+
     private final AccountAdminService accounts;
 
     @GetMapping
@@ -51,7 +54,7 @@ public class AccountAdminWebController {
             return ManagementPages.delete(model, row.name() + " (" + row.email() + ")",
                     "/admin/accounts/APPLICANT/" + id + "/delete", "/admin/accounts?type=APPLICANT");
         } catch (NoSuchElementException e) {
-            redirect.addFlashAttribute("error", "Обліковий запис не знайдено.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, ACCOUNT_NOT_FOUND_MESSAGE);
             return "redirect:/admin/accounts?type=APPLICANT";
         }
     }
@@ -62,9 +65,9 @@ public class AccountAdminWebController {
             accounts.deleteApplicant(id);
             redirect.addFlashAttribute("message", "Обліковий запис заявника видалено.");
         } catch (AccountAdminService.ApplicantHasRequestsException e) {
-            redirect.addFlashAttribute("error", "У заявника є заявки, тому видалити акаунт не можна. Заблокуйте його.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "У заявника є заявки, тому видалити акаунт не можна. Заблокуйте його.");
         } catch (NoSuchElementException e) {
-            redirect.addFlashAttribute("error", "Обліковий запис не знайдено.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, ACCOUNT_NOT_FOUND_MESSAGE);
         }
         return "redirect:/admin/accounts?type=APPLICANT";
     }
@@ -74,7 +77,7 @@ public class AccountAdminWebController {
             accounts.setBlocked(type, id, blocked);
             redirect.addFlashAttribute("message", message);
         } catch (NoSuchElementException | IllegalArgumentException e) {
-            redirect.addFlashAttribute("error", "Обліковий запис не знайдено.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, ACCOUNT_NOT_FOUND_MESSAGE);
         }
         return "redirect:/admin/accounts?type=" + type;
     }

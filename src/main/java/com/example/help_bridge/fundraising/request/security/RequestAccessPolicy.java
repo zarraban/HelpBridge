@@ -19,6 +19,11 @@ import java.util.Objects;
 
 @Component
 public class RequestAccessPolicy {
+
+    private static final String FUND_REPRESENTATIVE_ROLE = "FUND_REPRESENTATIVE";
+    private static final String APPLICANT_ROLE = "APPLICANT";
+    private static final String SYSTEM_ADMIN_ROLE = "SYSTEM_ADMIN";
+
     private final UserRepository users;
     private final FundRepresentativeDirectory representatives;
     private final FundRepository funds;
@@ -35,17 +40,17 @@ public class RequestAccessPolicy {
         if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
             throw denied();
         }
-        if (hasRole(auth, "SYSTEM_ADMIN")) return new Viewer("SYSTEM_ADMIN", null, null);
+        if (hasRole(auth, SYSTEM_ADMIN_ROLE)) return new Viewer(SYSTEM_ADMIN_ROLE, null, null);
         String name = auth.getName();
         String email = name.substring(name.indexOf(':') + 1);
-        if (hasRole(auth, "APPLICANT")) {
+        if (hasRole(auth, APPLICANT_ROLE)) {
             Long id = users.findByEmailIgnoreCase(email).orElseThrow(RequestAccessPolicy::denied).getId();
-            return new Viewer("APPLICANT", id, null);
+            return new Viewer(APPLICANT_ROLE, id, null);
         }
-        if (hasRole(auth, "FUND_REPRESENTATIVE")) {
+        if (hasRole(auth, FUND_REPRESENTATIVE_ROLE)) {
             Long fundId = representatives.findFundIdByEmail(email).orElseThrow(RequestAccessPolicy::denied);
             var fund = funds.findById(fundId).orElseThrow(RequestAccessPolicy::denied);
-            return new Viewer("FUND_REPRESENTATIVE", null, fund.getId(), fund.getStatus());
+            return new Viewer(FUND_REPRESENTATIVE_ROLE, null, fund.getId(), fund.getStatus());
         }
         throw denied();
     }
@@ -104,11 +109,11 @@ public class RequestAccessPolicy {
             }
         }
 
-        public boolean isAdmin() { return "SYSTEM_ADMIN".equals(role); }
-        public boolean isRepresentative() { return "FUND_REPRESENTATIVE".equals(role); }
+        public boolean isAdmin() { return SYSTEM_ADMIN_ROLE.equals(role); }
+        public boolean isRepresentative() { return FUND_REPRESENTATIVE_ROLE.equals(role); }
 
         public boolean ownsUser(Long id) {
-            return "APPLICANT".equals(role) && requesterId != null && Objects.equals(requesterId, id);
+            return APPLICANT_ROLE.equals(role) && requesterId != null && Objects.equals(requesterId, id);
         }
 
         public boolean canRead(Request request) {

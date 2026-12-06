@@ -20,6 +20,8 @@ import java.util.List;
 @Component
 public class NotificationEventListener {
 
+    private static final String GREETING_PREFIX = "Вітаємо, ";
+
     private static final Logger log = LoggerFactory.getLogger(NotificationEventListener.class);
 
     private final DonorService donorService;
@@ -56,7 +58,7 @@ public class NotificationEventListener {
         List<String> emailToSent = Arrays.asList(event.email());
         notificationService.scheduleEmails(emailToSent,
                 "Вітаємо у HelpBridge!",
-                ("Вітаємо, " + event.firstName() + "! Вас зареєстровано у фонді №" + event.fundId() + "!"));
+                (GREETING_PREFIX + event.firstName() + "! Вас зареєстровано у фонді №" + event.fundId() + "!"));
 
         log.info("VolunteerRegisteredEvent handling finished");
     }
@@ -68,7 +70,7 @@ public class NotificationEventListener {
         List<String> emailToSent = Arrays.asList(event.email());
         notificationService.scheduleEmails(emailToSent,
                 "Бувайте!",
-                ("Вітаємо, " + event.firstName() + ". Ваш акаунт деактивовано."));
+                (GREETING_PREFIX + event.firstName() + ". Ваш акаунт деактивовано."));
 
         log.info("VolunteerRemovedEvent handling finished");
     }
@@ -80,7 +82,7 @@ public class NotificationEventListener {
         List<String> emailToSent = Arrays.asList(event.email());
         notificationService.scheduleEmails(emailToSent,
                 "Зміна пошти у HelpBridge!",
-                ("Вітаємо, " + event.firstName() + "! Перевіряємо вашу нову пошту цим листом!"));
+                (GREETING_PREFIX + event.firstName() + "! Перевіряємо вашу нову пошту цим листом!"));
 
         log.info("VolunteerUpdatedEmailEvent handling finished");
     }
@@ -92,7 +94,7 @@ public class NotificationEventListener {
         List<String> emailToSent = Arrays.asList(event.email());
         notificationService.scheduleEmails(emailToSent,
                 "Зміна номера телефону у HelpBridge!",
-                ("Вітаємо, " + event.firstName() + "! Ваш номер телефону змінено на " + event.phoneNumber() + "."));
+                (GREETING_PREFIX + event.firstName() + "! Ваш номер телефону змінено на " + event.phoneNumber() + "."));
 
         log.info("VolunteerUpdatedPhoneNumberEvent handling finished");
     }

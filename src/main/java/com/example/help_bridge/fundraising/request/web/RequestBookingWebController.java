@@ -20,6 +20,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/requests/{id}/book")
 @PreAuthorize("hasRole('FUND_REPRESENTATIVE')")
 public class RequestBookingWebController {
+
+    private static final String ERROR_ATTRIBUTE = "error";
+    private static final String REDIRECT_TO_REQUESTS = "redirect:/requests";
+
     private final RequestAccessPolicy access;
     private final RequestService requests;
     private final RequestBookingService booking;
@@ -43,21 +47,21 @@ public class RequestBookingWebController {
                     redirect.addFlashAttribute("message", "Ваш фонд уже взяв цю заявку в роботу.");
                     return "redirect:/requests/" + id;
                 }
-                redirect.addFlashAttribute("error", "Бронювання недоступне: перевірте актуальний стан заявки та схвалення вашого фонду.");
-                return "redirect:/requests";
+                redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Бронювання недоступне: перевірте актуальний стан заявки та схвалення вашого фонду.");
+                return REDIRECT_TO_REQUESTS;
             }
             var fund = funds.findById(viewer.fundId()).orElseThrow(() -> new FundNotFoundException(viewer.fundId()));
             model.addAttribute("request", request);
             model.addAttribute("fundName", fund.getFundName());
             return "requests/booking-confirmation";
         } catch (RequestNotFoundException e) {
-            redirect.addFlashAttribute("error", "Заявку видалено або її не знайдено. Список оновлено.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Заявку видалено або її не знайдено. Список оновлено.");
         } catch (AccessDeniedException e) {
-            redirect.addFlashAttribute("error", "Заявка вже недоступна для вашого фонду. Перевірте оновлений список.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Заявка вже недоступна для вашого фонду. Перевірте оновлений список.");
         } catch (FundNotFoundException e) {
-            redirect.addFlashAttribute("error", "Бронювання недоступне: ваш фонд не знайдено.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Бронювання недоступне: ваш фонд не знайдено.");
         }
-        return "redirect:/requests";
+        return REDIRECT_TO_REQUESTS;
     }
 
     @PostMapping
@@ -68,12 +72,12 @@ public class RequestBookingWebController {
             redirect.addFlashAttribute("message", "Заявку заброньовано. Ваш фонд узяв її в роботу.");
             return "redirect:/requests/" + id;
         } catch (RequestNotFoundException e) {
-            redirect.addFlashAttribute("error", "Заявку видалено або її не знайдено. Список оновлено.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Заявку видалено або її не знайдено. Список оновлено.");
         } catch (FundNotApprovedForBookingException | FundNotFoundException e) {
-            redirect.addFlashAttribute("error", "Бронювання недоступне: ваш фонд має бути схвалений та доступний у системі.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Бронювання недоступне: ваш фонд має бути схвалений та доступний у системі.");
         } catch (InvalidRequestStateException | ObjectOptimisticLockingFailureException e) {
-            redirect.addFlashAttribute("error", "Заявка вже не доступна для бронювання: її міг узяти в роботу інший фонд. Перевірте оновлений список.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Заявка вже не доступна для бронювання: її міг узяти в роботу інший фонд. Перевірте оновлений список.");
         }
-        return "redirect:/requests";
+        return REDIRECT_TO_REQUESTS;
     }
 }

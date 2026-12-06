@@ -39,6 +39,13 @@ public class RequestWebController {
     private static final String LIST_ROLES = "hasAnyRole('APPLICANT', 'FUND_REPRESENTATIVE', 'SYSTEM_ADMIN')";
     private static final String APPLICANT_ROLE = "hasRole('APPLICANT')";
     private static final String ADMIN_ROLE = "hasRole('SYSTEM_ADMIN')";
+    private static final String REQUEST_ATTRIBUTE = "request";
+    private static final String ERROR_ATTRIBUTE = "error";
+    private static final String REDIRECT_TO_REQUEST = "redirect:/requests/";
+    private static final String ASSISTANCE_TYPES_ATTRIBUTE = "assistanceTypes";
+    private static final String MESSAGE_ATTRIBUTE = "message";
+    private static final String EDIT_FORM_VIEW = "requests/edit-form";
+    private static final String CREATE_FORM_VIEW = "requests/create-form";
 
     private final FundraiserService fundraisers;
     private final RequestAccessPolicy access;
@@ -75,7 +82,7 @@ public class RequestWebController {
             model.addAttribute("pendingRequests",
                     requestService.getAllRequests(RequestStatus.PENDING_VERIFICATION));
         }
-        model.addAttribute("assistanceTypes", requestService.getAssistanceTypes());
+        model.addAttribute(ASSISTANCE_TYPES_ATTRIBUTE, requestService.getAssistanceTypes());
         return "requests/list";
     }
 
@@ -109,7 +116,7 @@ public class RequestWebController {
     @GetMapping("/{id}")
     public String details(@PathVariable Long id, Model model) {
         var request = requestService.getRequestById(id);
-        model.addAttribute("request", request);
+        model.addAttribute(REQUEST_ATTRIBUTE, request);
         var viewer = access.currentViewer();
         model.addAttribute("permissions", viewer.permissions(request));
         if (viewer.isAdmin() || viewer.isRepresentative()) {
@@ -136,7 +143,7 @@ public class RequestWebController {
         if (request.status() == RequestStatus.REJECTED) {
             requestService.getRejectionComment(id).ifPresent(comment -> model.addAttribute("rejectionComment", comment));
         }
-        model.addAttribute("assistanceTypes", requestService.getAssistanceTypes());
+        model.addAttribute(ASSISTANCE_TYPES_ATTRIBUTE, requestService.getAssistanceTypes());
         model.addAttribute("documents", request.documents().stream().map(RequestDocumentLink::from).toList());
         return "requests/details";
     }
@@ -152,7 +159,7 @@ public class RequestWebController {
         }
         model.addAttribute("form", EditRequestForm.from(request));
         prepareEditForm(id, model);
-        return "requests/edit-form";
+        return EDIT_FORM_VIEW;
     }
 
     @PreAuthorize("hasAnyRole('APPLICANT', 'SYSTEM_ADMIN')")
@@ -169,17 +176,17 @@ public class RequestWebController {
         prepareEditForm(id, model);
         if (!viewer.permissions(request).edit()) return editConflict(model, response);
         validateOtherType(form.requiresOtherText(), form.otherAssistanceType(), form.needDescription(), bindingResult);
-        if (bindingResult.hasErrors()) return "requests/edit-form";
+        if (bindingResult.hasErrors()) return EDIT_FORM_VIEW;
         try {
             requestService.updateRequest(id, form.toDto());
         } catch (InvalidAssistanceTypeException exception) {
             bindingResult.rejectValue("assistanceType", "request.assistanceType.invalid", "Оберіть допустимий тип допомоги");
-            return "requests/edit-form";
+            return EDIT_FORM_VIEW;
         } catch (InvalidRequestStateException | ObjectOptimisticLockingFailureException exception) {
             return editConflict(model, response);
         }
-        redirectAttributes.addFlashAttribute("message", "Зміни до заявки збережено.");
-        return "redirect:/requests/" + id;
+        redirectAttributes.addFlashAttribute(MESSAGE_ATTRIBUTE, "Зміни до заявки збережено.");
+        return REDIRECT_TO_REQUEST + id;
     }
 
     @PreAuthorize("hasAnyRole('APPLICANT', 'SYSTEM_ADMIN')")
@@ -191,8 +198,8 @@ public class RequestWebController {
         if (!viewer.permissions(request).delete()) {
             throw new InvalidRequestStateException("Request cannot be deleted in its current status");
         }
-        model.addAttribute("request", request);
-        model.addAttribute("assistanceTypes", requestService.getAssistanceTypes());
+        model.addAttribute(REQUEST_ATTRIBUTE, request);
+        model.addAttribute(ASSISTANCE_TYPES_ATTRIBUTE, requestService.getAssistanceTypes());
         return "requests/delete-confirmation";
     }
 
@@ -201,11 +208,11 @@ public class RequestWebController {
     public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         try {
             requestService.deleteRequest(id);
-            redirectAttributes.addFlashAttribute("message", "Заявку №" + id + " та її документи видалено.");
+            redirectAttributes.addFlashAttribute(MESSAGE_ATTRIBUTE, "Заявку №" + id + " та її документи видалено.");
         } catch (RequestNotFoundException exception) {
-            redirectAttributes.addFlashAttribute("error", "Заявку вже видалено або її не знайдено. Список оновлено.");
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, "Заявку вже видалено або її не знайдено. Список оновлено.");
         } catch (InvalidRequestStateException | ObjectOptimisticLockingFailureException exception) {
-            redirectAttributes.addFlashAttribute("error", "Стан заявки змінився або її одночасно опрацювали. Видалення не виконано. Перевірте актуальний список заявок.");
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, "Стан заявки змінився або її одночасно опрацювали. Видалення не виконано. Перевірте актуальний список заявок.");
         }
         return "redirect:/requests";
     }
@@ -213,13 +220,13 @@ public class RequestWebController {
     private void prepareEditForm(Long id, Model model) {
         model.addAttribute("requestId", id);
         model.addAttribute("conflict", false);
-        model.addAttribute("assistanceTypes", requestService.getAssistanceTypes());
+        model.addAttribute(ASSISTANCE_TYPES_ATTRIBUTE, requestService.getAssistanceTypes());
     }
 
     private String editConflict(Model model, HttpServletResponse response) {
         response.setStatus(HttpServletResponse.SC_CONFLICT);
         model.addAttribute("conflict", true);
-        return "requests/edit-form";
+        return EDIT_FORM_VIEW;
     }
 
     private void validateOtherType(boolean other, String otherText, String need, BindingResult errors) {
@@ -236,8 +243,8 @@ public class RequestWebController {
         if (!model.containsAttribute("form")) {
             model.addAttribute("form", CreateRequestForm.empty());
         }
-        model.addAttribute("assistanceTypes", requestService.getAssistanceTypes());
-        return "requests/create-form";
+        model.addAttribute(ASSISTANCE_TYPES_ATTRIBUTE, requestService.getAssistanceTypes());
+        return CREATE_FORM_VIEW;
     }
 
     @PreAuthorize(APPLICANT_ROLE)
@@ -249,8 +256,8 @@ public class RequestWebController {
                          RedirectAttributes redirectAttributes) {
         validateOtherType(form.requiresOtherText(), form.otherAssistanceType(), form.needDescription(), bindingResult);
         if (bindingResult.hasErrors()) {
-            model.addAttribute("assistanceTypes", requestService.getAssistanceTypes());
-            return "requests/create-form";
+            model.addAttribute(ASSISTANCE_TYPES_ATTRIBUTE, requestService.getAssistanceTypes());
+            return CREATE_FORM_VIEW;
         }
         Long createdId;
         try {
@@ -258,17 +265,17 @@ public class RequestWebController {
         } catch (InvalidAssistanceTypeException e) {
             bindingResult.rejectValue("assistanceType", "request.assistanceType.invalid",
                     "Оберіть допустимий тип допомоги");
-            model.addAttribute("assistanceTypes", requestService.getAssistanceTypes());
-            return "requests/create-form";
+            model.addAttribute(ASSISTANCE_TYPES_ATTRIBUTE, requestService.getAssistanceTypes());
+            return CREATE_FORM_VIEW;
         } catch (RequesterNotFoundException e) {
             bindingResult.reject("request.requester.notFound",
                     "Не вдалося визначити вашого користувача. Увійдіть у систему ще раз");
-            model.addAttribute("assistanceTypes", requestService.getAssistanceTypes());
-            return "requests/create-form";
+            model.addAttribute(ASSISTANCE_TYPES_ATTRIBUTE, requestService.getAssistanceTypes());
+            return CREATE_FORM_VIEW;
         }
-        redirectAttributes.addFlashAttribute("message",
+        redirectAttributes.addFlashAttribute(MESSAGE_ATTRIBUTE,
                 "Заявку подано. Вона з'явиться у спільному пулі після підтвердження адміністратором.");
-        return "redirect:/requests/" + createdId;
+        return REDIRECT_TO_REQUEST + createdId;
     }
 
     @PreAuthorize(ADMIN_ROLE)
@@ -278,7 +285,7 @@ public class RequestWebController {
         if (!access.currentViewer().permissions(request).review()) {
             throw new InvalidRequestStateException("Request is no longer pending verification");
         }
-        model.addAttribute("request", request);
+        model.addAttribute(REQUEST_ATTRIBUTE, request);
         return "requests/reject-confirmation";
     }
 
@@ -290,18 +297,18 @@ public class RequestWebController {
                          RedirectAttributes redirectAttributes) {
         try {
             verificationService.reviewRequest(id, new RequestVerificationDto(approved, null));
-            redirectAttributes.addFlashAttribute("message",
+            redirectAttributes.addFlashAttribute(MESSAGE_ATTRIBUTE,
                     approved ? "Заявку підтверджено, вона у спільному пулі." : "Заявку відхилено. Вона зберігається зі статусом «Відхилена».");
         } catch (RequestNotFoundException e) {
-            redirectAttributes.addFlashAttribute("error", "Заявку вже видалено або її не знайдено. Список оновлено — перевірте актуальні заявки.");
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, "Заявку вже видалено або її не знайдено. Список оновлено — перевірте актуальні заявки.");
             redirectAttributes.addFlashAttribute("messageSection", "verification");
             return "redirect:/requests#verification";
         } catch (InvalidRequestStateException | ObjectOptimisticLockingFailureException e) {
-            redirectAttributes.addFlashAttribute("error", fromDetails
+            redirectAttributes.addFlashAttribute(ERROR_ATTRIBUTE, fromDetails
                     ? "Стан заявки змінився або її вже опрацювали. Перевірте актуальний статус заявки."
                     : "Стан заявки змінився або її вже опрацювали. Список оновлено — перевірте доступні дії.");
         }
-        if (fromDetails) return "redirect:/requests/" + id;
+        if (fromDetails) return REDIRECT_TO_REQUEST + id;
         redirectAttributes.addFlashAttribute("messageSection", "verification");
         return "redirect:/requests#verification";
     }

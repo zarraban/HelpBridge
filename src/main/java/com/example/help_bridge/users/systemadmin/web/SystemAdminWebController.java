@@ -30,6 +30,11 @@ import static com.example.help_bridge.common.web.ManagementPages.field;
 @RequiredArgsConstructor
 public class SystemAdminWebController {
     private static final String PATH = "/system-admins";
+    private static final String REDIRECT_PREFIX = "redirect:";
+    private static final String LAST_NAME_LABEL = "Прізвище";
+    private static final String EMAIL_FIELD = "email";
+    private static final String MESSAGE_ATTRIBUTE = "message";
+
     private final SystemAdminService service;
 
     @GetMapping
@@ -38,7 +43,7 @@ public class SystemAdminWebController {
                 .map(item -> new Row(item.id(), List.of(item.firstName(), item.lastName(), item.email())))
                 .toList();
         return ManagementPages.list(model, "Системні адміністратори", PATH,
-                List.of("Ім’я", "Прізвище", "Електронна пошта"), rows);
+                List.of("Ім’я", LAST_NAME_LABEL, "Електронна пошта"), rows);
     }
 
     @GetMapping("/new")
@@ -54,18 +59,18 @@ public class SystemAdminWebController {
         try {
             service.createSystemAdmin(form);
         } catch (DuplicateSystemAdminException exception) {
-            errors.rejectValue("email", "duplicate", "Обліковий запис із цією адресою вже існує.");
+            errors.rejectValue(EMAIL_FIELD, "duplicate", "Обліковий запис із цією адресою вже існує.");
         }
         if (errors.hasErrors()) return createPage(model);
-        redirect.addFlashAttribute("message", "Запис створено.");
-        return "redirect:" + PATH;
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Запис створено.");
+        return REDIRECT_PREFIX + PATH;
     }
 
     private String createPage(Model model) {
         return ManagementPages.form(model, "Додати адміністратора", PATH + "/new", PATH,
                 field("firstName", "Ім’я"),
-                field("lastName", "Прізвище"),
-                field("email", "Електронна пошта", "email"),
+                field("lastName", LAST_NAME_LABEL),
+                field(EMAIL_FIELD, "Електронна пошта", EMAIL_FIELD),
                 field("password", "Пароль", "password"));
     }
 
@@ -81,14 +86,14 @@ public class SystemAdminWebController {
                        BindingResult errors, Model model, RedirectAttributes redirect) {
         if (errors.hasErrors()) return editPage(id, model);
         service.updateSystemAdmin(id, form);
-        redirect.addFlashAttribute("message", "Зміни збережено.");
-        return "redirect:" + PATH;
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Зміни збережено.");
+        return REDIRECT_PREFIX + PATH;
     }
 
     private String editPage(Long id, Model model) {
         return ManagementPages.form(model, "Редагувати адміністратора", PATH + "/" + id + "/edit", PATH,
                 field("firstName", "Ім’я"),
-                field("lastName", "Прізвище"));
+                field("lastName", LAST_NAME_LABEL));
     }
 
     @GetMapping("/{id}/delete")
@@ -103,9 +108,9 @@ public class SystemAdminWebController {
             service.deleteSystemAdminById(id);
         } catch (SystemAdminHasVerificationActsException exception) {
             redirect.addFlashAttribute("error", "Адміністратор має записи перевірок і не може бути видалений.");
-            return "redirect:" + PATH;
+            return REDIRECT_PREFIX + PATH;
         }
-        redirect.addFlashAttribute("message", "Запис видалено.");
-        return "redirect:" + PATH;
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Запис видалено.");
+        return REDIRECT_PREFIX + PATH;
     }
 }

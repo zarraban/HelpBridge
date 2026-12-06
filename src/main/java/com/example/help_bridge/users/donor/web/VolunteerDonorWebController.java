@@ -36,6 +36,10 @@ import static com.example.help_bridge.common.web.ManagementPages.field;
 @RequiredArgsConstructor
 public class VolunteerDonorWebController {
 
+    private static final String FUNDRAISER_PATH_PREFIX = "/my/fundraisers/";
+    private static final String REDIRECT_PREFIX = "redirect:";
+    private static final String MESSAGE_ATTRIBUTE = "message";
+
     private final FundraiserDonorService donors;
     private final FundraiserService fundraisers;
 
@@ -57,8 +61,8 @@ public class VolunteerDonorWebController {
             var rows = donors.list(fundraiserId).stream()
                     .map(d -> new Row(d.id(), List.of(d.firstName(), d.lastName(), d.email(), d.phone() == null ? "" : d.phone())))
                     .toList();
-            model.addAttribute("backUrl", "/my/fundraisers/" + fundraiserId);
-            model.addAttribute("mailUrl", "/my/fundraisers/" + fundraiserId + "/mail");
+            model.addAttribute("backUrl", FUNDRAISER_PATH_PREFIX + fundraiserId);
+            model.addAttribute("mailUrl", FUNDRAISER_PATH_PREFIX + fundraiserId + "/mail");
             return ManagementPages.list(model, "Донори збору №" + fundraiserId, path(fundraiserId),
                     List.of("Ім’я", "Прізвище", "Email", "Телефон"), rows);
         } catch (FundraiserNotFoundException | AccessDeniedException e) {
@@ -86,8 +90,8 @@ public class VolunteerDonorWebController {
         } catch (FundraiserNotFoundException | AccessDeniedException e) {
             return unavailable(redirect);
         }
-        redirect.addFlashAttribute("message", "Донора додано.");
-        return "redirect:" + path(fundraiserId);
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Донора додано.");
+        return REDIRECT_PREFIX + path(fundraiserId);
     }
 
     @GetMapping("/donors/{id}/edit")
@@ -111,8 +115,8 @@ public class VolunteerDonorWebController {
         } catch (DonorNotFoundException | FundraiserNotFoundException | AccessDeniedException e) {
             return unavailable(redirect);
         }
-        redirect.addFlashAttribute("message", "Зміни збережено.");
-        return "redirect:" + path(fundraiserId);
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Зміни збережено.");
+        return REDIRECT_PREFIX + path(fundraiserId);
     }
 
     @GetMapping("/donors/{id}/delete")
@@ -133,8 +137,8 @@ public class VolunteerDonorWebController {
         } catch (DonorNotFoundException | FundraiserNotFoundException | AccessDeniedException e) {
             return unavailable(redirect);
         }
-        redirect.addFlashAttribute("message", "Донора видалено.");
-        return "redirect:" + path(fundraiserId);
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Донора видалено.");
+        return REDIRECT_PREFIX + path(fundraiserId);
     }
 
     @GetMapping("/mail")
@@ -158,7 +162,7 @@ public class VolunteerDonorWebController {
         } catch (FundraiserNotFoundException | AccessDeniedException e) {
             return unavailable(redirect);
         }
-        redirect.addFlashAttribute("message", "Розсилку поставлено в чергу.");
+        redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Розсилку поставлено в чергу.");
         return "redirect:/my/fundraisers/" + fundraiserId;
     }
 
@@ -166,8 +170,8 @@ public class VolunteerDonorWebController {
         model.addAttribute("noRecipients", noRecipients);
         model.addAttribute("submitLabel", "Поставити в чергу");
         return ManagementPages.form(model, "Розсилка донорам збору №" + fundraiserId,
-                "/my/fundraisers/" + fundraiserId + "/mail", path(fundraiserId),
-                field("subject", "Тема"), field("message", "Повідомлення", "textarea"));
+                FUNDRAISER_PATH_PREFIX + fundraiserId + "/mail", path(fundraiserId),
+                field("subject", "Тема"), field(MESSAGE_ATTRIBUTE, "Повідомлення", "textarea"));
     }
 
     private String formPage(String title, String action, Long fundraiserId, Model model) {
@@ -177,7 +181,7 @@ public class VolunteerDonorWebController {
     }
 
     private static String path(Long fundraiserId) {
-        return "/my/fundraisers/" + fundraiserId + "/donors";
+        return FUNDRAISER_PATH_PREFIX + fundraiserId + "/donors";
     }
 
     private static String unavailable(RedirectAttributes redirect) {

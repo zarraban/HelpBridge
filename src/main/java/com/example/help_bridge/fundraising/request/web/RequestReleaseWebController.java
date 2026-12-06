@@ -23,6 +23,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @PreAuthorize("hasAnyRole('FUND_REPRESENTATIVE', 'SYSTEM_ADMIN')")
 public class RequestReleaseWebController {
 
+    private static final String ERROR_ATTRIBUTE = "error";
+    private static final String REDIRECT_TO_REQUESTS = "redirect:/requests";
+
     private final RequestAccessPolicy access;
     private final RequestService requests;
     private final RequestBookingService booking;
@@ -41,17 +44,17 @@ public class RequestReleaseWebController {
             boolean allowed = request.status() == RequestStatus.IN_PROGRESS
                     && (viewer.isAdmin() || viewer.permissions(request).ownFundInProgress());
             if (!allowed) {
-                redirect.addFlashAttribute("error", "Повернути заявку до пулу неможливо: вона не в роботі вашого фонду.");
+                redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Повернути заявку до пулу неможливо: вона не в роботі вашого фонду.");
                 return "redirect:/requests/" + id;
             }
             model.addAttribute("request", request);
             return "requests/release-confirmation";
         } catch (RequestNotFoundException e) {
-            redirect.addFlashAttribute("error", "Заявку видалено або її не знайдено.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Заявку видалено або її не знайдено.");
         } catch (AccessDeniedException e) {
-            redirect.addFlashAttribute("error", "Ця заявка недоступна для вашого фонду.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Ця заявка недоступна для вашого фонду.");
         }
-        return "redirect:/requests";
+        return REDIRECT_TO_REQUESTS;
     }
 
     @PostMapping
@@ -59,17 +62,17 @@ public class RequestReleaseWebController {
         try {
             booking.releaseRequest(id);
             redirect.addFlashAttribute("message", "Заявку повернено до спільного пулу.");
-            return "redirect:/requests";
+            return REDIRECT_TO_REQUESTS;
         } catch (RequestNotFoundException e) {
-            redirect.addFlashAttribute("error", "Заявку видалено або її не знайдено.");
-            return "redirect:/requests";
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Заявку видалено або її не знайдено.");
+            return REDIRECT_TO_REQUESTS;
         } catch (InvalidFundraiserStateException e) {
-            redirect.addFlashAttribute("error", "До збору вже додано докази, тож бронювання скасувати не можна. Завершіть збір.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "До збору вже додано докази, тож бронювання скасувати не можна. Завершіть збір.");
         } catch (InvalidRequestStateException | ObjectOptimisticLockingFailureException e) {
-            redirect.addFlashAttribute("error", "Стан заявки змінився. Перевірте актуальні дані.");
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Стан заявки змінився. Перевірте актуальні дані.");
         } catch (AccessDeniedException e) {
-            redirect.addFlashAttribute("error", "Ця заявка недоступна для вашого фонду.");
-            return "redirect:/requests";
+            redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Ця заявка недоступна для вашого фонду.");
+            return REDIRECT_TO_REQUESTS;
         }
         return "redirect:/requests/" + id;
     }

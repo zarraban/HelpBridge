@@ -37,6 +37,10 @@ public class AccountAdminService {
 
     @Transactional(readOnly = true)
     public List<AccountRow> search(AccountType type, String query) {
+        return searchRows(type, query);
+    }
+
+    private List<AccountRow> searchRows(AccountType type, String query) {
         String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         List<AccountRow> rows = switch (type) {
             case APPLICANT -> users.findAll().stream().map(u -> new AccountRow(type, u.getId(),
@@ -70,7 +74,7 @@ public class AccountAdminService {
 
     @Transactional(readOnly = true)
     public AccountRow find(AccountType type, Long id) {
-        return search(type, "").stream().filter(r -> r.id().equals(id)).findFirst()
+        return searchRows(type, "").stream().filter(r -> r.id().equals(id)).findFirst()
                 .orElseThrow(NoSuchElementException::new);
     }
 

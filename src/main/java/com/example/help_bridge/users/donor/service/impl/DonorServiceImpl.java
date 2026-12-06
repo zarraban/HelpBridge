@@ -25,6 +25,8 @@ import com.example.help_bridge.users.donor.exception.DonorNotFoundException;
 @RequiredArgsConstructor
 public class DonorServiceImpl implements DonorService {
 
+    private static final String DONOR_NOT_FOUND_MESSAGE = "Donor with the specified ID was not found";
+
     private final DonorRepository donorRepository;
     private final EntityManager entityManager;
 
@@ -39,7 +41,7 @@ public class DonorServiceImpl implements DonorService {
     @Transactional(readOnly = true)
     public DonorResponse getDonorById(Long donorId) {
         Donor donor = donorRepository.findById(donorId)
-                .orElseThrow(() -> new DonorNotFoundException("Donor with the specified ID was not found"));
+                .orElseThrow(() -> new DonorNotFoundException(DONOR_NOT_FOUND_MESSAGE));
         return mapToResponse(donor);
     }
 
@@ -69,7 +71,7 @@ public class DonorServiceImpl implements DonorService {
     @AuditAction("DONOR_UPDATED")
     public DonorResponse updateDonorFields(Long donorId, DonorRequest request) {
         Donor donor = donorRepository.findById(donorId)
-                .orElseThrow(() -> new DonorNotFoundException("Donor with the specified ID was not found"));
+                .orElseThrow(() -> new DonorNotFoundException(DONOR_NOT_FOUND_MESSAGE));
         donor.setFundraiser(findFundraiser(request.fundraiserId()));
         donor.setFirstName(request.firstName());
         donor.setLastName(request.lastName());
@@ -82,7 +84,7 @@ public class DonorServiceImpl implements DonorService {
     @AuditAction("DONOR_DELETED")
     public DonorResponse deleteDonorById(Long donorId) {
         Donor donor = donorRepository.findById(donorId)
-                .orElseThrow(() -> new DonorNotFoundException("Donor with the specified ID was not found"));
+                .orElseThrow(() -> new DonorNotFoundException(DONOR_NOT_FOUND_MESSAGE));
         donorRepository.deleteById(donorId);
         return mapToResponse(donor);
     }
