@@ -1,6 +1,7 @@
 package com.example.help_bridge.fundraising.fund.service.impl;
 
 import com.example.help_bridge.common.audit.AuditAction;
+import com.example.help_bridge.common.cache.CacheNames;
 import com.example.help_bridge.fundraising.fund.dto.request.FundCreateRequest;
 import com.example.help_bridge.fundraising.fund.dto.request.FundDescriptUpdateRequest;
 import com.example.help_bridge.fundraising.fund.dto.request.FundStatusUpdateRequest;
@@ -17,6 +18,7 @@ import com.example.help_bridge.fundraising.fund.strategy.FundStatusTransitionHan
 import com.example.help_bridge.fundraising.fund.dto.response.FundRepresentativeSummary;
 import com.example.help_bridge.fundraising.fund.spi.FundRepresentativeDirectory;
 import com.example.help_bridge.fundraising.fund.spi.FundReviewRegistry;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -122,6 +124,7 @@ public class FundServiceImpl implements FundService {
     @Override
     @Transactional
     @AuditAction("FUND_UPDATED")
+    @CacheEvict(cacheNames = CacheNames.FUND_REPORTS, allEntries = true)
     public FundResponse updateFund(Long id, FundUpdateRequest request) {
         Fund fund = getFundOrThrow(id);
         fund.setFundName(request.fundName());
@@ -140,6 +143,7 @@ public class FundServiceImpl implements FundService {
     @Override
     @Transactional
     @AuditAction("FUND_RESUBMITTED")
+    @CacheEvict(cacheNames = CacheNames.FUND_REPORTS, allEntries = true)
     public FundResponse resubmitFund(Long id, FundCreateRequest request) {
         Fund fund = getFundOrThrow(id);
         if (fund.getStatus() != FundStatus.REJECTED) {
@@ -167,6 +171,7 @@ public class FundServiceImpl implements FundService {
     @Override
     @Transactional
     @AuditAction("FUND_DELETED")
+    @CacheEvict(cacheNames = CacheNames.FUND_REPORTS, allEntries = true)
     public void deleteFundById(Long id) {
         Fund fund = getFundOrThrow(id);
         if (requestRepository.existsByFundId(id)) {

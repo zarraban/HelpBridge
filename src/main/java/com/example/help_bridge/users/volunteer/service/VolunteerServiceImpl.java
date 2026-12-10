@@ -1,6 +1,7 @@
 package com.example.help_bridge.users.volunteer.service;
 
 import com.example.help_bridge.common.audit.AuditAction;
+import com.example.help_bridge.common.cache.CacheNames;
 import com.example.help_bridge.users.auth.AccountEmailPolicy;
 import com.example.help_bridge.users.auth.AccountType;
 import com.example.help_bridge.users.volunteer.security.VolunteerAccessPolicy;
@@ -23,6 +24,7 @@ import com.example.help_bridge.users.volunteer.event.VolunteerUpdatedPhoneNumber
 import com.example.help_bridge.users.volunteer.exception.DuplicateVolunteerException;
 import com.example.help_bridge.users.volunteer.exception.VolunteerNotFoundException;
 import com.example.help_bridge.users.volunteer.repository.VolunteerRepository;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -130,6 +132,7 @@ public class VolunteerServiceImpl implements VolunteerService {
 
     @Override
     @AuditAction("VOLUNTEER_UPDATED")
+    @CacheEvict(cacheNames = {CacheNames.FUND_REPORTS, CacheNames.VOLUNTEER_REPORTS}, allEntries = true)
     public VolunteerResponse updateVolunteer(UpdateVolunteerCommand command) {
         access.requireManageFund(command.fundId());
         Volunteer volunteer = repository.findByFundIdAndIdAndStatus(command.fundId(), command.id(), VolunteerStatus.ACTIVE)
