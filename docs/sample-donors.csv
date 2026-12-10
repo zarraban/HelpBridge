@@ -1,0 +1,6 @@
+firstName,lastName,email,phone
+Олена,Коваленко,olena.kovalenko@donor.example,+380501234501
+Максим,Шевченко,maksym.shevchenko@donor.example,+380671234502
+Олена,Коваленко,OLENA.KOVALENKO@donor.example,+380501234501
+Ірина,Бойко,not-a-valid-email,+380931234503
+Андрій,Мельник,andrii.melnyk@donor.example,

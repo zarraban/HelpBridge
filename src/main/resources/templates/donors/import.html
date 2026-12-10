@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${title})}"></head>
+<body>
+<a th:replace="~{fragments/layout :: skipLink}"></a>
+<nav th:replace="~{fragments/layout :: nav('')}"></nav>
+<main id="main-content" class="container" tabindex="-1">
+    <header th:replace="~{fragments/layout :: pageHeader(${title}, 'Масовий пакетний імпорт контактів донорів через Spring Batch.', null)}"></header>
+    <th:block th:replace="~{fragments/layout :: messages}"></th:block>
+
+    <form class="card" data-submit-once method="post" enctype="multipart/form-data" th:action="@{${actionUrl}}">
+        <div class="field">
+            <label for="file">CSV-файл із донорами</label>
+            <input id="file" name="file" type="file" accept=".csv,text/csv" required
+                   data-max-file-bytes="2097152" data-file-size-message="Розмір CSV-файлу має бути до 2 МБ."
+                   aria-describedby="csv-hint">
+            <small id="csv-hint" class="field-hint">
+                Формат UTF-8 із заголовком <code>firstName,lastName,email,phone</code> (до 2 МБ).
+                Повторні email у межах збору оновлюються без дублікатів, некоректні рядки потрапляють у карантин.
+            </small>
+        </div>
+        <div class="form-actions">
+            <button class="btn" type="submit">Імпортувати CSV</button>
+            <a class="btn btn-secondary" th:href="@{${backUrl}}">Скасувати</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

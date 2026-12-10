@@ -1,0 +1,6 @@
+firstName,lastName,email,phone
+Тарас,Гончарук,taras.honcharuk@donor.test,+380501112233
+Наталія,Кравчук,nataliia.kravchuk@donor.test,
+Тарас,Гончарук,TARAS.HONCHARUK@donor.test,+380501112233
+Богдан,Лисенко,broken-email-format,+380671112244
+MALFORMED_SINGLE_COLUMN_LINE
