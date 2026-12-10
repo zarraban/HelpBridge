@@ -75,4 +75,26 @@ public interface FundraiserAssignmentRepository extends JpaRepository<Fundraiser
                                                  @Param("status") AssignmentStatus status,
                                                  @Param("from") LocalDateTime from,
                                                  @Param("to") LocalDateTime to);
+
+    long countByVolunteerIdAndStatus(Long volunteerId, AssignmentStatus status);
+
+    @Query("""
+            SELECT COALESCE(SUM(r.amount), 0) FROM FundraiserAssignment a
+            JOIN a.fundraiser f
+            JOIN Request r ON r.id = f.requestId
+            WHERE a.volunteerId = :volunteerId
+              AND a.status = com.example.help_bridge.fundraising.fundraiser.entity.AssignmentStatus.COMPLETED
+              AND a.finishedAt >= :from AND a.finishedAt < :to
+            """)
+    java.math.BigDecimal sumClosedAmountBetween(@Param("volunteerId") Long volunteerId,
+                                                @Param("from") LocalDateTime from,
+                                                @Param("to") LocalDateTime to);
+
+    @Query("""
+            SELECT COUNT(e) FROM Evidence e
+            WHERE e.fundraiser.id IN (
+                SELECT a.fundraiser.id FROM FundraiserAssignment a WHERE a.volunteerId = :volunteerId
+            )
+            """)
+    long countEvidencesByVolunteerId(@Param("volunteerId") Long volunteerId);
 }
