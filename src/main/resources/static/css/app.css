@@ -81,7 +81,7 @@ h1 { margin-top: 0; }
 .field { margin-bottom: 1rem; }
 .field label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
 .field input[type=text], .field input[type=email], .field input[type=url], .field input[type=password], .field input[type=number],
-.field input[type=date], .field select, .field textarea {
+.field input[type=date], .field input[type=search], .field input[type=tel], .field select, .field textarea {
     width: 100%;
     padding: 0.5rem 0.65rem;
     border: 1px solid var(--border);
@@ -154,7 +154,7 @@ tbody tr:hover { background: #f8fafc; }
 .nav-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.25rem;
     list-style: none;
     margin: 0;
     padding: 0;
@@ -162,7 +162,7 @@ tbody tr:hover { background: #f8fafc; }
 
 .nav-links a {
     display: flex;
-    padding: 0.5rem 0.75rem;
+    padding: 0.5rem;
     border-radius: var(--radius-control);
 }
 
@@ -186,8 +186,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 640px) {
     .site-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; padding: 0.75rem 1rem; }
     .nav-links { grid-column: 1 / -1; width: 100%; }
-    .nav-links li { flex: 1 1 8rem; }
-    .nav-links a { height: 100%; }
+    .nav-links li { flex: 1 1 6rem; }
+    .nav-links a { height: 100%; font-size: 0.875rem; line-height: 1.25; }
     .site-nav .nav-item { grid-column: 1 / -1; }
     main { margin: 1.5rem auto; }
     .card { padding: 1rem; }
@@ -281,3 +281,6 @@ main > section + h2 { margin-top: 2rem; }
 .assignment-item + .assignment-item { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 
 .volunteer-workspace .details-text { overflow-wrap: anywhere; }
+
+main > .form-actions + .card, main > .card + .card, main > .card + section, main > .card + .table-container, main > .card + .table-wrap { margin-top: 1rem; }
+.audit-table td:nth-child(-n+2) { white-space: nowrap; overflow-wrap: normal; }

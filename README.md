@@ -11,7 +11,7 @@
 - `mailing-queue-monitor` кожні п'ять хвилин записує на кожному інстансі кількість розсилок `PENDING` і вік найстарішої в секундах.
 - `mailing-delivery` кожні десять хвилин обробляє до 20 одержувачів через SMTP. Один запуск під ShedLock виконує перші відправки та повтори для одержувачів із `ERROR`. Ліміт становить три повтори після першої спроби. Після успіху одержувач отримує `SENT`. Розсилка стає `COMPLETED`, коли всі листи прийняв SMTP-сервер, або `FAILED`, якщо залишилися помилки й ліміт вичерпано.
 
-У dev таблицю `shedlock` створює Spring із `src/main/resources/schema.sql`. У production її створює міграція Flyway `V1`, окремих ручних кроків немає. Обидва інстанси мають бути підключені до тієї самої БД з однаковим часовим поясом JVM.
+У dev таблицю `shedlock` створює Spring із `src/main/resources/schema.sql`. У production вона створюється з того самого скрипта (`spring.sql.init.mode=always`). Обидва інстанси мають бути підключені до тієї самої БД з однаковим часовим поясом JVM.
 
 Для демонстрації задайте різні значення `--helpbridge.scheduling.instance-id=app-1` та `app-2` і різні порти. Нижче наведені спільні параметри для обох інстансів. Для перевірки нагадування створіть заявку й залиште її в стані очікування понад хвилину.
 
@@ -46,7 +46,7 @@
 
 - `AuditLogCommand(action, username, methodName, arguments, result, occurredAt, successful, exceptionType, exceptionMessage)` — незмінний знімок операції.
 - `AuditLogService.save(command)` — викликати через інжектований Spring-компонент. Метод використовує `REQUIRES_NEW`: запис у `audit_log` зберігається навіть після відкату зовнішньої бізнес-транзакції.
-- `AuditLogEntity` та `AuditLogRepository` — JPA-модель і репозиторій. Таблицю створює Hibernate у dev (`create-drop`), а в production — міграція Flyway `V1` (Hibernate лише перевіряє схему).
+- `AuditLogEntity` та `AuditLogRepository` — JPA-модель і репозиторій. Таблицю створює Hibernate у dev (`create-drop`), а в production — `ddl-auto=update`.
 
 Аспект (частина учасника 2) передає назву дії з `@AuditAction("CLOSE_FUNDRAISER")`, користувача з контексту безпеки та час операції як `Instant`. Серіалізація аргументів/результату й приховування паролів та токенів виконуються **до** передавання команди сервісу. Для неавторизованого виклику використовуйте погоджене значення `anonymous`; `action`, `username`, `methodName` та `occurredAt` обов'язкові.
 
@@ -197,22 +197,10 @@ Spring Modulith: модуль `fundraising` (фонди, заявки, збор�
 `closingComment` і `shortfallAmount`, разом із наявними датами, статусом і `returnReason`.
 Окремого поля назви збору в моделі наразі немає.
 
-## Міграції бази даних
+## Схема бази даних
 
-У production схемою керує Flyway (`src/main/resources/db/migration`), а Hibernate лише перевіряє її
-(`ddl-auto=validate`). Міграції запускаються автоматично під час старту:
-
-- `V1__baseline.sql` створює всі таблиці та ідемпотентний, тож на БД, яку раніше створив Hibernate, нічого не змінює;
-- `V2__catch_up_existing_databases.sql` додає до таких БД колонки, що з'явилися пізніше
-  (`users.phone`, `email_verified`, `closing_comment`, `shortfall_amount`, `retry_count`);
-- `V3__rejection_comment_and_cancelled_fundraisers.sql` додає `requests.rejection_comment` і статус `CANCELLED` для зборів;
-- `V4__account_blocking.sql` додає прапорець `blocked` заявникам, представникам і волонтерам;
-- `V5__request_contact_and_evidence_report.sql` додає контакт установи й додаткову інформацію до заявки та назву, опис і посилання звіту до доказів.
-
-Наявна БД без історії Flyway автоматично приймається за версію 0 (`baseline-on-migrate`), тому
-окремих ручних кроків перед оновленням немає. Змінюєте сутність: додайте нову міграцію `V3__...sql`,
-наявні файли не редагуйте. У dev і тестах Flyway вимкнено, схему будує Hibernate (`create-drop`).
-Старий скрипт `db/manual-migrations/20261113_assignment_comments.sql` залишено для БД, оновлених вручну.
+Схему будує Hibernate за сутностями: у dev і тестах `ddl-auto=create-drop`, у production `ddl-auto=update`.
+Таблицю `shedlock` створює `src/main/resources/schema.sql`, таблиці `BATCH_*` створює Spring Batch.
 
 ## Команда та робота волонтера
 

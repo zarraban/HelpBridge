@@ -51,7 +51,7 @@ class AssignmentHistoryPersistenceTest {
         var stored = em.find(FundraiserAssignment.class, id);
         assertEquals(comment, stored.getClosingComment());
         assertEquals(AssignmentStatus.COMPLETED, stored.getStatus());
-        assertTrue(java.time.Duration.between(result.finishedAt(), stored.getFinishedAt()).abs().toNanos() < 1000);
+        assertTrue(java.time.Duration.between(result.finishedAt().toInstant(java.time.ZoneOffset.UTC), stored.getFinishedAt().toInstant(java.time.ZoneOffset.UTC)).abs().toNanos() < 1000);
         assertEquals(FundraiserStatus.IN_PROGRESS, stored.getFundraiser().getStatus());
         var personal = service.getVolunteerAssignments(5L).getFirst();
         var team = service.getFundraiserAssignments(fundraiserId).getFirst();

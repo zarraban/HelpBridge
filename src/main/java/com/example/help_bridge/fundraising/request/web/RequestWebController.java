@@ -1,5 +1,6 @@
 package com.example.help_bridge.fundraising.request.web;
 
+import com.example.help_bridge.fundraising.user.service.ApplicantService;
 import com.example.help_bridge.fundraising.fundraiser.service.FundraiserService;
 
 import com.example.help_bridge.fundraising.request.dto.request.RequestVerificationDto;
@@ -12,8 +13,6 @@ import com.example.help_bridge.fundraising.request.exception.RequesterNotFoundEx
 import com.example.help_bridge.fundraising.request.dto.request.RequestDto.RequestResponse;
 import com.example.help_bridge.fundraising.request.service.RequestService;
 import com.example.help_bridge.fundraising.request.service.RequestVerificationService;
-import com.example.help_bridge.fundraising.user.entity.User;
-import com.example.help_bridge.fundraising.user.repository.UserRepository;
 import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletResponse;
 import com.example.help_bridge.fundraising.request.security.RequestAccessPolicy;
@@ -51,17 +50,17 @@ public class RequestWebController {
     private final RequestAccessPolicy access;
     private final RequestService requestService;
     private final RequestVerificationService verificationService;
-    private final UserRepository userRepository;
+    private final ApplicantService applicants;
 
     public RequestWebController(RequestService requestService,
                                 RequestVerificationService verificationService,
-                                UserRepository userRepository, RequestAccessPolicy access,
+                                ApplicantService applicants, RequestAccessPolicy access,
                                 FundraiserService fundraisers) {
         this.fundraisers = fundraisers;
         this.access = access;
         this.requestService = requestService;
         this.verificationService = verificationService;
-        this.userRepository = userRepository;
+        this.applicants = applicants;
     }
 
     @PreAuthorize(LIST_ROLES)
@@ -125,9 +124,7 @@ public class RequestWebController {
         }
         var permissions = viewer.permissions(request);
         if (viewer.isAdmin() || permissions.ownFundInProgress()) {
-            userRepository.findById(request.requesterId())
-                    .map(com.example.help_bridge.fundraising.user.entity.User::getPhone)
-                    .filter(phone -> !phone.isBlank())
+            applicants.findPhone(request.requesterId())
                     .ifPresent(phone -> model.addAttribute("requesterPhone", phone));
         }
         model.addAttribute("bookingUnavailable", viewer.isRepresentative() && request.status() == RequestStatus.NEW
@@ -321,8 +318,7 @@ public class RequestWebController {
     private Long currentUserId(Authentication authentication) {
         String username = authentication.getName();
         String email = username.substring(username.indexOf(':') + 1);
-        return userRepository.findByEmailIgnoreCase(email)
-                .map(User::getId)
+        return applicants.findIdByEmail(email)
                 .orElseThrow(() -> new AccessDeniedException("Applicant account was not found"));
     }
 }

@@ -24,7 +24,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** A volunteer keeps the donor list of the fundraisers they work on and mails it. */
 @IntegrationTest
 class VolunteerDonorsIntegrationTest {
 
@@ -131,7 +130,6 @@ class VolunteerDonorsIntegrationTest {
         mvc.perform(post("/my/fundraisers/{id}/donors/new", otherFundraiserId).with(vera).with(csrf())
                         .param("firstName", "Дмитро").param("lastName", "Донор").param("email", "x@test.org"))
                 .andExpect(redirectedUrl("/my/assignments"));
-        // Another fundraiser's donor through the path of a fundraiser they do work on.
         mvc.perform(post("/my/fundraisers/{id}/donors/{d}/delete", fundraiserId, foreignDonor).with(vera).with(csrf()))
                 .andExpect(redirectedUrl("/my/assignments"));
         assertThat(donorsOf(otherFundraiserId)).isEqualTo(1);
@@ -180,7 +178,6 @@ class VolunteerDonorsIntegrationTest {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/donors/{id}", donorId).with(oleh)).andExpect(status().isForbidden());
         mvc.perform(get("/api/donors/{id}", donorId).with(vera)).andExpect(status().isOk());
-        // The donor list as a whole stays with the administrator, and a donor cannot be moved to a foreign fundraiser.
         mvc.perform(get("/api/donors").with(vera)).andExpect(status().isForbidden());
         mvc.perform(patch("/api/donors/{id}", donorId).with(vera).contentType(MediaType.APPLICATION_JSON)
                         .content(body.formatted(otherFundraiserId))).andExpect(status().isForbidden());

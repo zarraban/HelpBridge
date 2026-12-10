@@ -222,7 +222,6 @@ class RoleAuthorizationTest {
     }
 
     private int call(Endpoint endpoint, String token) throws Exception {
-        // Role checks use the representative's own fund and the applicant's own ID.
         long fundId = fundRepresentativeRepository.findByEmailIgnoreCase(REP_EMAIL).orElseThrow().getFund().getId();
         long applicantId = userRepository.findByEmail(APPLICANT_EMAIL).orElseThrow().getId();
         String path = endpoint.path().replace("/api/funds/9999/volunteers", "/api/funds/" + fundId + "/volunteers");
@@ -278,7 +277,6 @@ class RoleAuthorizationTest {
                 .andExpect(status().isOk());
         mockMvc.perform(request(HttpMethod.GET, "/api/fund-representatives/" + rep.getId()).header("Authorization", token))
                 .andExpect(status().isOk());
-        // Changing the e-mail of someone else's account (the first step of an account takeover) is refused.
         mockMvc.perform(request(HttpMethod.PUT, "/api/fund-representatives/" + (rep.getId() + 1000))
                         .header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"firstName\":\"A\",\"lastName\":\"B\",\"email\":\"evil@roles.test\",\"phone\":\"+380501234567\"}"))

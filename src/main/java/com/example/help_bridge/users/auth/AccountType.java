@@ -8,6 +8,7 @@ public enum AccountType {
     VOLUNTEER,
     APPLICANT;
 
+    @SuppressWarnings("java:S5804")
     public static AccountType fromString(String type) {
         try {
             return valueOf(type.toUpperCase().trim());

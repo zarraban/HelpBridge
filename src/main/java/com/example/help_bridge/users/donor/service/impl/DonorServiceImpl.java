@@ -1,5 +1,11 @@
 package com.example.help_bridge.users.donor.service.impl;
 
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
+import java.util.Locale;
+import com.example.help_bridge.users.donor.exception.DuplicateDonorException;
 import com.example.help_bridge.common.audit.AuditAction;
 import com.example.help_bridge.fundraising.fundraiser.entity.Fundraiser;
 import com.example.help_bridge.fundraising.fundraiser.exception.FundraiserNotFoundException;
@@ -27,12 +33,17 @@ public class DonorServiceImpl implements DonorService {
 
     private static final String DONOR_NOT_FOUND_MESSAGE = "Donor with the specified ID was not found";
 
+    private static final int MAX_PAGE_SIZE = 100;
+
     private final DonorRepository donorRepository;
     private final EntityManager entityManager;
 
     @Override
     @AuditAction("DONOR_CREATED")
     public DonorResponse addNewDonor(DonorRequest request) {
+        if (donorRepository.existsByFundraiserIdAndEmailIgnoreCase(request.fundraiserId(), normalizeEmail(request.email()))) {
+            throw new DuplicateDonorException();
+        }
         Donor saved = donorRepository.save(mapToEntity(request));
         return mapToResponse(saved);
     }
@@ -48,9 +59,13 @@ public class DonorServiceImpl implements DonorService {
     @Override
     @Transactional(readOnly = true)
     public List<DonorResponse> getAllDonors(String sort, Long page, Long size) {
-        return donorRepository.findAll().stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
+        if (page < 1 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page must be positive and size between 1 and 100");
+        }
+        Sort.Direction direction = Sort.Direction.fromOptionalString(sort)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "sort must be asc or desc"));
+        var pageable = PageRequest.of(Math.toIntExact(page - 1), size.intValue(), Sort.by(direction, "createdAt", "id"));
+        return donorRepository.findAll(pageable).map(this::mapToResponse).getContent();
     }
 
     @Override
@@ -72,10 +87,14 @@ public class DonorServiceImpl implements DonorService {
     public DonorResponse updateDonorFields(Long donorId, DonorRequest request) {
         Donor donor = donorRepository.findById(donorId)
                 .orElseThrow(() -> new DonorNotFoundException(DONOR_NOT_FOUND_MESSAGE));
+        if (donorRepository.existsByFundraiserIdAndEmailIgnoreCaseAndIdNot(
+                request.fundraiserId(), normalizeEmail(request.email()), donorId)) {
+            throw new DuplicateDonorException();
+        }
         donor.setFundraiser(findFundraiser(request.fundraiserId()));
         donor.setFirstName(request.firstName());
         donor.setLastName(request.lastName());
-        donor.setEmail(request.email());
+        donor.setEmail(normalizeEmail(request.email()));
         donor.setPhone(request.phone());
         return mapToResponse(donorRepository.save(donor));
     }
@@ -87,6 +106,10 @@ public class DonorServiceImpl implements DonorService {
                 .orElseThrow(() -> new DonorNotFoundException(DONOR_NOT_FOUND_MESSAGE));
         donorRepository.deleteById(donorId);
         return mapToResponse(donor);
+    }
+
+    private static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     private Fundraiser findFundraiser(Long fundraiserId) {
@@ -113,7 +136,7 @@ public class DonorServiceImpl implements DonorService {
         Donor donor = new Donor();
         donor.setFirstName(donorRequest.firstName());
         donor.setLastName(donorRequest.lastName());
-        donor.setEmail(donorRequest.email());
+        donor.setEmail(normalizeEmail(donorRequest.email()));
         donor.setPhone(donorRequest.phone());
         donor.setFundraiser(findFundraiser(donorRequest.fundraiserId()));
         donor.setCreatedAt(LocalDateTime.now());

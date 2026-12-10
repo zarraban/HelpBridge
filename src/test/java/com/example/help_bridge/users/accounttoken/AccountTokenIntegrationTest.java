@@ -1,5 +1,6 @@
 package com.example.help_bridge.users.accounttoken;
 
+import com.jayway.jsonpath.JsonPath;
 import com.example.help_bridge.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,7 +61,7 @@ class AccountTokenIntegrationTest {
         String response = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        String token = response.replaceAll(".*\"accessToken\":\"([^\"]+)\".*", "$1");
+        String token = JsonPath.read(response, "$.accessToken");
 
         mockMvc.perform(get("/api/v1/requests")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v1/requests").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
@@ -68,7 +69,6 @@ class AccountTokenIntegrationTest {
 
     @Test
     void passwordResetPagesAreNotPartOfTheApiAndNeedNoLogin() throws Exception {
-        // The one-time-link pages live in the session-based web chain; a bearer token neither is needed nor changes anything.
         mockMvc.perform(get("/forgot-password")).andExpect(status().isOk());
         mockMvc.perform(get("/api/forgot-password")).andExpect(status().isUnauthorized());
     }
@@ -178,7 +178,6 @@ class AccountTokenIntegrationTest {
         return post("/login").with(csrf()).param("username", type + ":" + email).param("password", password);
     }
 
-    /** Reads the one-time link out of the e-mail that was queued for the address. */
     private String linkFor(String email) {
         String[] body = new String[1];
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {

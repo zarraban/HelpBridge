@@ -51,7 +51,6 @@ class VolunteerCrudE2EIT {
     void setUp() {
         fx = new UsersFixtures(client, encoder, funds, admins, representatives, volunteers, applicants);
         fund = fx.fund();
-        // Volunteers are managed by the representative of their own (approved) fund, not by an administrator.
         fx.representative(fund, ADMIN);
         token = fx.login(AccountType.FUND_REPRESENTATIVE, ADMIN);
         base = "/api/funds/" + fund.getId() + "/volunteers";

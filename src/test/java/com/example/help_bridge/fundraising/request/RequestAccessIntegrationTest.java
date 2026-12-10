@@ -260,7 +260,6 @@ class RequestAccessIntegrationTest {
         var fund = bookingFund(com.example.help_bridge.fundraising.fund.entity.FundStatus.PENDING_APPROVAL);
         own.approve();
         requests.saveAndFlush(own);
-        // A fund that is not approved yet only follows its own application: every other page sends it back there.
         String ownFundPage = "/funds/" + fund.getId();
         mvc.perform(get("/requests/" + own.getId()).with(bookingRep())).andExpect(redirectedUrl(ownFundPage));
         mvc.perform(get("/requests/" + own.getId() + "/book").with(bookingRep())).andExpect(redirectedUrl(ownFundPage));

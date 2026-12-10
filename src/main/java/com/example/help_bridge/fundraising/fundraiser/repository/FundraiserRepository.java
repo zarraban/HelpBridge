@@ -41,6 +41,8 @@ public interface FundraiserRepository extends JpaRepository<Fundraiser, Long> {
 
     boolean existsByRequestId(Long requestId);
 
+    long countByStatusAndClosedAtAfter(FundraiserStatus status, LocalDateTime since);
+
     @Query("""
             SELECT COUNT(f) FROM Fundraiser f
             WHERE f.status = :pendingStatus AND f.createdAt < :cutoff

@@ -27,7 +27,7 @@
     </form>
     <p class="muted" th:if="${#lists.isEmpty(entries)}">Записів за цими умовами немає.</p>
     <div class="table-container" th:unless="${#lists.isEmpty(entries)}" role="region" aria-label="Журнал дій" tabindex="0">
-        <table class="table">
+        <table class="table audit-table">
             <thead><tr><th scope="col">Час</th><th scope="col">Дія</th><th scope="col">Користувач</th><th scope="col">Результат</th><th scope="col">Деталі</th></tr></thead>
             <tbody>
             <tr th:each="e : ${entries}">

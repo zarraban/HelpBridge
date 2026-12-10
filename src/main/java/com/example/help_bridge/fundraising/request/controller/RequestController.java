@@ -59,7 +59,7 @@ public class RequestController {
             @Parameter(description = "Фільтр за статусом") @RequestParam(required = false) RequestStatus status,
             @Parameter(description = "Пошук за назвою закладу", example = "Київська міська лікарня №1")
             @RequestParam(required = false)
-            @Pattern(regexp = ".*\\S.*", message = "Institution name must not be blank")
+            @Pattern(regexp = "\\s*+\\S.*+", message = "Institution name must not be blank")
             String institutionName,
             @Parameter(description = "Id автора запиту", example = "1") @RequestParam(required = false) Long requesterId) {
 

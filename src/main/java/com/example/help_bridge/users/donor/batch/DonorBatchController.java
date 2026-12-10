@@ -1,5 +1,6 @@
 package com.example.help_bridge.users.donor.batch;
 
+import org.springframework.http.HttpStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -30,6 +31,8 @@ public class DonorBatchController {
             description = "Запускає Spring Batch конвеєр donorCsvImportJob для вказаного збору. "
                     + "Очікується CSV у UTF-8 із заголовком firstName,lastName,email,phone.")
     @ApiResponse(responseCode = "202", description = "Пакетне завдання виконано / прийнято до обробки")
+    @ApiResponse(responseCode = "422", description = "Пакетне завдання завершилось невдало, у тілі відповіді статус і лічильники",
+            content = @Content(schema = @Schema(implementation = DonorBatchExecutionResponse.class)))
     @ApiResponse(responseCode = "400", description = "Некоректний файл імпорту",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "403", description = "Недостатньо прав доступу до збору",
@@ -43,7 +46,8 @@ public class DonorBatchController {
             @PathVariable Long fundraiserId,
             @RequestPart(value = "file", required = false) MultipartFile file) {
         DonorBatchExecutionResponse execution = launcherService.triggerImport(fundraiserId, file);
-        return ResponseEntity.accepted().body(execution);
+        HttpStatus status = "COMPLETED".equals(execution.status()) ? HttpStatus.ACCEPTED : HttpStatus.UNPROCESSABLE_CONTENT;
+        return ResponseEntity.status(status).body(execution);
     }
 
     @Operation(summary = "Перевірити статус та метрики виконання пакетного завдання за executionId")

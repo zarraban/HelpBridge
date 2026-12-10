@@ -1,5 +1,6 @@
 package com.example.help_bridge.users.donor.entity;
 
+import jakarta.persistence.UniqueConstraint;
 import com.example.help_bridge.fundraising.fundraiser.entity.Fundraiser;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -17,7 +18,8 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "donors")
+@Table(name = "donors", uniqueConstraints = @UniqueConstraint(
+        name = "uk_donors_fundraiser_email", columnNames = {"fundraiser_id", "email"}))
 @Getter
 @Setter
 @NoArgsConstructor

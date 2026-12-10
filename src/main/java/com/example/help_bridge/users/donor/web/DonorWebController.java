@@ -1,5 +1,6 @@
 package com.example.help_bridge.users.donor.web;
 
+import com.example.help_bridge.users.donor.exception.DuplicateDonorException;
 import com.example.help_bridge.common.web.ManagementPages;
 import com.example.help_bridge.common.web.ManagementPages.Row;
 import com.example.help_bridge.users.donor.dto.request.DonorRequest;
@@ -82,6 +83,8 @@ public class DonorWebController {
         if (errors.hasErrors()) return createPage(model);
         try {
             service.addNewDonor(form);
+        } catch (DuplicateDonorException exception) {
+            errors.rejectValue("email", "duplicate", DuplicateDonorException.MESSAGE);
         } catch (FundraiserNotFoundException exception) {
             errors.rejectValue(FUNDRAISER_ID_ATTRIBUTE, "missing", "Збір не знайдено.");
         }
@@ -112,6 +115,8 @@ public class DonorWebController {
         if (errors.hasErrors()) return editPage(id, model);
         try {
             service.updateDonorFields(id, form);
+        } catch (DuplicateDonorException exception) {
+            errors.rejectValue("email", "duplicate", DuplicateDonorException.MESSAGE);
         } catch (FundraiserNotFoundException exception) {
             errors.rejectValue(FUNDRAISER_ID_ATTRIBUTE, "missing", "Збір не знайдено.");
         }

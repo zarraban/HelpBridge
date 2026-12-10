@@ -1,5 +1,6 @@
 package com.example.help_bridge.fundraising.request.dto.request;
 
+import com.example.help_bridge.fundraising.request.dto.ContactFormat;
 import com.example.help_bridge.fundraising.request.dto.request.RequestDocumentDto.DocumentResponse;
 import com.example.help_bridge.fundraising.request.entity.RequestStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -61,7 +62,7 @@ public final class RequestDto {
             @Schema(description = "Офіційний email або телефон установи, що може підтвердити обставини", example = "info@clinic.org")
             @NotBlank(message = "Institution contact is mandatory")
             @Size(max = 150, message = "Institution contact is too long")
-            @Pattern(regexp = "^(\\+?[0-9][0-9 ()\\-]{5,18}[0-9]|[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,})$", message = "Institution contact must be an e-mail address or a phone number")
+            @Pattern(regexp = ContactFormat.PHONE_OR_EMAIL, message = "Institution contact must be an e-mail address or a phone number")
             String institutionContact,
 
             @Schema(description = "Додаткова інформація для перевірки (необов'язково): дата події, номер звернення тощо")
@@ -114,7 +115,7 @@ public final class RequestDto {
             @Schema(example = "info@clinic.org")
             @NotBlank(message = "Institution contact is mandatory")
             @Size(max = 150, message = "Institution contact is too long")
-            @Pattern(regexp = "^(\\+?[0-9][0-9 ()\\-]{5,18}[0-9]|[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,})$", message = "Institution contact must be an e-mail address or a phone number")
+            @Pattern(regexp = ContactFormat.PHONE_OR_EMAIL, message = "Institution contact must be an e-mail address or a phone number")
             String institutionContact,
 
             @Size(max = 1000, message = "Additional information is too long")

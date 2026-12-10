@@ -37,7 +37,8 @@ class FundraiserServiceAccessTest {
     void setUp() {
         var access = new FundraiserAccessPolicy(identity, volunteers, assignments, requests);
         service = new FundraiserServiceImpl(fundraisers, events, access,
-                new com.example.help_bridge.fundraising.fundraiser.service.impl.FundraiserCloser(fundraisers, events));
+                new com.example.help_bridge.fundraising.fundraiser.service.impl.FundraiserCloser(fundraisers, events),
+                org.mockito.Mockito.mock(com.example.help_bridge.fundraising.fundraiser.spi.DonorDirectory.class));
         evidenceService = new EvidenceServiceImpl(evidences, fundraisers, List.of(), access);
         fundraiser = new Fundraiser();
         fundraiser.setId(1L);

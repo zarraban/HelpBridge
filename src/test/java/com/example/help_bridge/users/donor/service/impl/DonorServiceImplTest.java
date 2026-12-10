@@ -1,5 +1,7 @@
 package com.example.help_bridge.users.donor.service.impl;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import com.example.help_bridge.users.donor.exception.DuplicateDonorException;
 import com.example.help_bridge.fundraising.fundraiser.entity.Fundraiser;
 import com.example.help_bridge.fundraising.fundraiser.exception.FundraiserNotFoundException;
 import com.example.help_bridge.users.donor.exception.DonorNotFoundException;
@@ -119,5 +121,34 @@ class DonorServiceImplTest {
         assertThrows(FundraiserNotFoundException.class, () -> donorService.addNewDonor(request));
 
         verify(donorRepository, never()).save(any());
+    }
+
+    @Test
+    void addingTheSameEmailTwiceIsRejected() {
+        when(donorRepository.existsByFundraiserIdAndEmailIgnoreCase(FUNDRAISER_ID, "jane@donor.test")).thenReturn(true);
+        DonorRequest request = new DonorRequest(FUNDRAISER_ID, "Jane", "Doe", " Jane@Donor.TEST ", null);
+
+        assertThatThrownBy(() -> donorService.addNewDonor(request))
+                .isInstanceOf(DuplicateDonorException.class);
+        verify(donorRepository, never()).save(any(Donor.class));
+    }
+
+    @Test
+    void allDonorsAreSortedAndPaged() {
+        var expected = org.springframework.data.domain.PageRequest.of(1, 10,
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt", "id"));
+        when(donorRepository.findAll(expected)).thenReturn(org.springframework.data.domain.Page.empty());
+
+        donorService.getAllDonors("desc", 2L, 10L);
+
+        verify(donorRepository).findAll(expected);
+    }
+
+    @Test
+    void unknownSortAndInvalidPageAreRejected() {
+        assertThatThrownBy(() -> donorService.getAllDonors("random", 1L, 5L))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThatThrownBy(() -> donorService.getAllDonors("asc", 0L, 5L))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
     }
 }

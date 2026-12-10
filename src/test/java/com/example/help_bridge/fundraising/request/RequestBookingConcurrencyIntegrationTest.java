@@ -83,7 +83,6 @@ class RequestBookingConcurrencyIntegrationTest {
     static class BookingBarrier {
         volatile CyclicBarrier rendezvous;
 
-        // Both transactions must have read NEW and reached the booking event before either can commit.
         @EventListener
         @Order(Ordered.HIGHEST_PRECEDENCE)
         public void awaitBothBookings(RequestBookedEvent event) throws Exception {

@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest({com.example.help_bridge.fundraising.fundraiser.web.VolunteerEvidenceWebController.class,com.example.help_bridge.fundraising.fundraiser.web.VolunteerAssignmentActionWebController.class,com.example.help_bridge.fundraising.fundraiser.web.VolunteerWorkspaceWebController.class,com.example.help_bridge.fundraising.fundraiser.web.FundraiserWebController.class,com.example.help_bridge.fundraising.request.web.RequestBookingWebController.class, LoginController.class, RequestWebController.class, com.example.help_bridge.fundraising.request.web.RequestDocumentWebController.class})
-@Import(SecurityConfiguration.class)
+@Import({SecurityConfiguration.class, com.example.help_bridge.fundraising.user.service.ApplicantService.class})
 class MobileLayoutE2EIT {
     @MockitoBean com.example.help_bridge.fundraising.request.security.RequestAccessPolicy access;
     @MockitoBean com.example.help_bridge.fundraising.request.service.RequestDocumentService documentService;
@@ -40,7 +40,7 @@ class MobileLayoutE2EIT {
     @MockitoBean com.example.help_bridge.fundraising.fundraiser.spi.FundTeam volunteers;
     @MockitoBean RequestService requestService;
     @MockitoBean com.example.help_bridge.fundraising.request.service.RequestBookingService bookingService;
-    @MockitoBean com.example.help_bridge.fundraising.fund.repository.FundRepository funds;
+    @MockitoBean com.example.help_bridge.fundraising.fund.service.FundService funds;
     @MockitoBean RequestVerificationService verificationService;
     @MockitoBean com.example.help_bridge.fundraising.fundraiser.service.FundraiserService fundraisers;
     @MockitoBean UserRepository userRepository;
@@ -70,9 +70,8 @@ class MobileLayoutE2EIT {
         when(requestService.getRequestById(1L)).thenReturn(request);
         String details = mvc.perform(get("/requests/1").with(user("representative").roles("FUND_REPRESENTATIVE")))
                 .andReturn().getResponse().getContentAsString();
-        var fund = new com.example.help_bridge.fundraising.fund.entity.Fund();
-        fund.setFundName("Фонд допомоги");
-        when(funds.findById(1L)).thenReturn(java.util.Optional.of(fund));
+        when(funds.getFundById(1L)).thenReturn(new com.example.help_bridge.fundraising.fund.dto.response.FundResponse(
+                1L, "Фонд допомоги", null, null, null, null, null, null, null, null, null, null, null));
         String bookingConfirmation = mvc.perform(get("/requests/1/book").with(user("representative").roles("FUND_REPRESENTATIVE")))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         var pending = new com.example.help_bridge.fundraising.request.dto.request.RequestDto.RequestResponse(

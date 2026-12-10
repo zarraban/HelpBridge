@@ -24,7 +24,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** The institution contact and extra information of a request, and the named report among the evidence. */
 @IntegrationTest
 class RequestContactAndReportIntegrationTest {
 
@@ -96,7 +95,6 @@ class RequestContactAndReportIntegrationTest {
                 .andExpect(status().isCreated());
     }
 
-    // ---- the report as evidence ----
 
     private long fundraiserWorkedByVera() {
         long fund = data.insertFund("33333333", "APPROVED");
@@ -131,7 +129,6 @@ class RequestContactAndReportIntegrationTest {
                 .andExpect(content().string(containsString("Звіт: Звіт про витрати на лікування")))
                 .andExpect(content().string(containsString("За 1–15 жовтня")))
                 .andExpect(content().string(containsString("https://drive.google.com/file/d/abc123/view")));
-        // The applicant reads the same report.
         mvc.perform(get("/requests/{id}", jdbc.sql("select request_id from fundraiser").query(Long.class).single()).with(applicant))
                 .andExpect(content().string(containsString("Звіт про витрати на лікування")))
                 .andExpect(content().string(containsString("https://drive.google.com/file/d/abc123/view")));
