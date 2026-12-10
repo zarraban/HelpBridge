@@ -5,6 +5,8 @@ import com.example.help_bridge.common.web.ManagementPages.Row;
 import com.example.help_bridge.fundraising.fundraiser.dto.request.SendMailingRequest;
 import com.example.help_bridge.fundraising.fundraiser.exception.FundraiserNotFoundException;
 import com.example.help_bridge.fundraising.fundraiser.service.FundraiserService;
+import com.example.help_bridge.users.donor.batch.DonorBatchExecutionResponse;
+import com.example.help_bridge.users.donor.batch.DonorBatchLauncherService;
 import com.example.help_bridge.users.donor.exception.DonorNotFoundException;
 import com.example.help_bridge.users.donor.service.FundraiserDonorService;
 import com.example.help_bridge.users.donor.service.FundraiserDonorService.DonorDetails;
@@ -24,6 +26,9 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
@@ -42,6 +47,7 @@ public class VolunteerDonorWebController {
 
     private final FundraiserDonorService donors;
     private final FundraiserService fundraisers;
+    private final DonorBatchLauncherService batchLauncher;
 
     public record DonorForm(
             @NotBlank(message = "Вкажіть ім’я") @Size(min = 2, max = 100, message = "Ім’я має містити від 2 до 100 символів") String firstName,
@@ -62,6 +68,7 @@ public class VolunteerDonorWebController {
                     .map(d -> new Row(d.id(), List.of(d.firstName(), d.lastName(), d.email(), d.phone() == null ? "" : d.phone())))
                     .toList();
             model.addAttribute("backUrl", FUNDRAISER_PATH_PREFIX + fundraiserId);
+            model.addAttribute("importUrl", path(fundraiserId) + "/import");
             model.addAttribute("mailUrl", FUNDRAISER_PATH_PREFIX + fundraiserId + "/mail");
             return ManagementPages.list(model, "Донори збору №" + fundraiserId, path(fundraiserId),
                     List.of("Ім’я", "Прізвище", "Email", "Телефон"), rows);
@@ -139,6 +146,47 @@ public class VolunteerDonorWebController {
         }
         redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Донора видалено.");
         return REDIRECT_PREFIX + path(fundraiserId);
+    }
+
+    @GetMapping("/donors/import")
+    public String importForm(@PathVariable Long fundraiserId, Model model, RedirectAttributes redirect) {
+        try {
+            donors.list(fundraiserId);
+        } catch (FundraiserNotFoundException | AccessDeniedException e) {
+            return unavailable(redirect);
+        }
+        return renderImportPage(fundraiserId, model);
+    }
+
+    @PostMapping("/donors/import")
+    public String importCsv(@PathVariable Long fundraiserId,
+                            @RequestParam("file") MultipartFile file,
+                            Model model,
+                            RedirectAttributes redirect) {
+        try {
+            DonorBatchExecutionResponse result = batchLauncher.triggerImport(fundraiserId, file);
+            if (!"COMPLETED".equals(result.status())) {
+                model.addAttribute("error", "Пакетний імпорт не завершився (статус " + result.status()
+                        + "). Перевірте файл і спробуйте ще раз.");
+                return renderImportPage(fundraiserId, model);
+            }
+            redirect.addFlashAttribute(MESSAGE_ATTRIBUTE,
+                    "Пакетний імпорт завершено: збережено %d, відфільтровано дублікатів — %d, у карантині — %d."
+                            .formatted(result.writeCount(), result.filterCount(), result.skipCount()));
+            return REDIRECT_PREFIX + path(fundraiserId);
+        } catch (FundraiserNotFoundException | AccessDeniedException e) {
+            return unavailable(redirect);
+        } catch (ResponseStatusException e) {
+            model.addAttribute("error", e.getReason() == null ? "Не вдалося імпортувати CSV-файл." : e.getReason());
+            return renderImportPage(fundraiserId, model);
+        }
+    }
+
+    private String renderImportPage(Long fundraiserId, Model model) {
+        model.addAttribute("title", "Імпорт донорів збору №" + fundraiserId);
+        model.addAttribute("actionUrl", path(fundraiserId) + "/import");
+        model.addAttribute("backUrl", path(fundraiserId));
+        return "donors/import";
     }
 
     @GetMapping("/mail")
