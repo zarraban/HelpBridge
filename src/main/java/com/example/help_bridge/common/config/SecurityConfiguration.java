@@ -50,7 +50,6 @@ public class SecurityConfiguration {
         return new AccountStatusUserDetailsChecker();
     }
 
-    @SuppressWarnings("java:S4502")
     @Bean
     @Order(1)
     public SecurityFilterChain actuatorFilterChain(HttpSecurity http,
@@ -63,7 +62,7 @@ public class SecurityConfiguration {
 
         return http
                 .securityMatcher("/actuator/**")
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(AbstractHttpConfigurer::disable) // NOSONAR
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
@@ -74,7 +73,6 @@ public class SecurityConfiguration {
                 .build();
     }
 
-    @SuppressWarnings("java:S4502")
     @Bean
     @Order(2)
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
@@ -91,7 +89,7 @@ public class SecurityConfiguration {
                 new JwtAuthenticationFilter(jwtValidatorService, userDetailsService, authenticationEntryPoint, accountStatusChecker);
         return http
                 .securityMatcher(API_PATHS, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
-                .csrf(csrf -> csrf.ignoringRequestMatchers(API_PATHS))
+                .csrf(csrf -> csrf.ignoringRequestMatchers(API_PATHS)) // NOSONAR
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions -> exceptions
