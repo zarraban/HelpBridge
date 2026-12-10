@@ -7,6 +7,7 @@ import com.example.help_bridge.users.fundrepresentative.dto.request.FundRepresen
 import com.example.help_bridge.users.fundrepresentative.service.FundRepresentativeService;
 import com.example.help_bridge.users.fundrepresentative.exception.DuplicateFundRepresentativeException;
 import com.example.help_bridge.fundraising.fund.exception.FundNotFoundException;
+import com.example.help_bridge.fundraising.fund.service.FundService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,6 +24,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
 
 import static com.example.help_bridge.common.web.ManagementPages.field;
+import static java.util.stream.Collectors.toMap;
 
 @Controller
 @RequestMapping("/fund-representatives")
@@ -37,11 +39,21 @@ public class FundRepresentativeWebController {
     private static final String REDIRECT_PREFIX = "redirect:";
 
     private final FundRepresentativeService service;
+    private final FundService fundService;
 
     @GetMapping
     public String list(Model model) {
+        var fundNames = fundService.getAllFunds().stream()
+                .collect(toMap(
+                        f -> f.id(),
+                        f -> f.fundName(),
+                        (a, b) -> a));
         var rows = service.getAll().stream()
-                .map(item -> new Row(item.id(), List.of(item.firstName(), item.lastName(), item.email(), String.valueOf(item.fundId()))))
+                .map(item -> new Row(item.id(), List.of(
+                        item.firstName(),
+                        item.lastName(),
+                        item.email(),
+                        fundNames.getOrDefault(item.fundId(), String.valueOf(item.fundId())))))
                 .toList();
         return ManagementPages.list(model, "Представники фондів", PATH,
                 List.of("Ім’я", LAST_NAME_LABEL, EMAIL_LABEL, "Фонд"), rows);
