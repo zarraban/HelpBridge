@@ -1,5 +1,6 @@
 package com.example.help_bridge.fundraising.fundraiser.strategy;
 
+import java.util.Locale;
 import com.example.help_bridge.fundraising.fundraiser.exception.InvalidEvidenceException;
 import com.example.help_bridge.fundraising.fundraiser.entity.Evidence;
 import org.springframework.stereotype.Component;
@@ -16,7 +17,8 @@ public class PhotoValidatorStrategy implements EvidenceValidatorStrategy{
         if (!url.startsWith("http://") && !url.startsWith("https://")) {
             throw new InvalidEvidenceException("Url link for photo should start from http:// or https://!");
         }
-        if (!url.endsWith(".jpg") && !url.endsWith(".jpeg") && !url.endsWith(".png")) {
+        String lowerCaseUrl = url.toLowerCase(Locale.ROOT);
+        if (!lowerCaseUrl.endsWith(".jpg") && !lowerCaseUrl.endsWith(".jpeg") && !lowerCaseUrl.endsWith(".png")) {
             throw new InvalidEvidenceException("Photos are allowed in following formats only: .jpg, .jpeg or .png!");
         }
     }

@@ -89,7 +89,6 @@ class UsersAuthE2EIT {
 
     @Test
     void login_withWrongAccountType_returns401() {
-        // адмін існує, але не як волонтер
         fx.loginRaw(new LoginRequest(AccountType.VOLUNTEER, ADMIN, UsersFixtures.PASSWORD))
                 .expectStatus().isUnauthorized();
     }

@@ -15,4 +15,9 @@ class DonorDirectoryImpl implements DonorDirectory {
     public boolean hasDonors(Long fundraiserId) {
         return !donors.getDonorsByFundraiserId(fundraiserId).isEmpty();
     }
+
+    @Override
+    public int countDonors(Long fundraiserId) {
+        return donors.getDonorsByFundraiserId(fundraiserId).size();
+    }
 }

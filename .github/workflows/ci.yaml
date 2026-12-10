@@ -28,11 +28,8 @@ jobs:
       - name: Make mvnw executable
         run: chmod +x mvnw
 
-      # The browser tests (Playwright) run in the verify phase and need Chromium with its system libraries.
       - name: Install Chromium for the browser tests
         run: ./mvnw -B -ntp exec:java -e -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install --with-deps chromium"
 
-      # Unit and integration tests (surefire, Testcontainers needs Docker, available on ubuntu-latest)
-      # and the *E2EIT browser tests (failsafe).
       - name: Build and test with Maven
         run: ./mvnw -B -ntp clean verify

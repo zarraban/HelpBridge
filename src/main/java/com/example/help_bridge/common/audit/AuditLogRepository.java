@@ -25,4 +25,6 @@ public interface AuditLogRepository extends JpaRepository<AuditLogEntity, Long> 
     List<String> findDistinctActions();
 
     long countBySuccessfulFalseAndOccurredAtAfter(Instant since);
+
+    long countByActionAndSuccessfulAndOccurredAtAfter(String action, boolean successful, Instant since);
 }

@@ -153,7 +153,6 @@ class RequestReleaseAndProgressIntegrationTest {
                 .andExpect(content().string(containsString("RCPT-777")))
                 .andExpect(content().string(containsString("Дякуємо, допомогу отримано")));
         mvc.perform(get("/requests/{id}", requestId).with(stranger)).andExpect(status().isForbidden());
-        // Representatives work from the fundraiser page, applicants' progress block is not shown to them.
         mvc.perform(get("/requests/{id}", requestId).with(repA)).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Хід збору"))));
     }

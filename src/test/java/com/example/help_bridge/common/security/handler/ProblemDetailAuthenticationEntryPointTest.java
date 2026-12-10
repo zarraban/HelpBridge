@@ -15,7 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ProblemDetailAuthenticationEntryPointTest {
 
-    // Spring Boot registers the same mixin on the auto-configured JsonMapper
     private final ObjectMapper objectMapper = JsonMapper.builder()
             .addMixIn(ProblemDetail.class, ProblemDetailJacksonMixin.class)
             .build();

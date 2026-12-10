@@ -1,6 +1,6 @@
 package com.example.help_bridge.common.web;
 
-import com.example.help_bridge.common.audit.AuditLogRepository;
+import com.example.help_bridge.common.audit.AuditLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,7 +18,7 @@ public class AuditLogWebController {
 
     static final int PAGE_SIZE = 50;
 
-    private final AuditLogRepository audit;
+    private final AuditLogService audit;
 
     @GetMapping
     public String list(@RequestParam(defaultValue = "") String action,

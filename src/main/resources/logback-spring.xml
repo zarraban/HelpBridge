@@ -3,7 +3,7 @@
                     converterClass="com.example.help_bridge.common.logging.MaskingMessageConverter"/>
 
     <property name="LOG_PATTERN"
-              value="%d{ISO8601} [%thread] [%X{traceId}] %-5level %logger{36} - %maskedMsg%n"/>
+              value="%d{ISO8601} [%thread] [%X{traceId}] [%X{user}] %-5level %logger{36} - %maskedMsg%n"/>
 
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>

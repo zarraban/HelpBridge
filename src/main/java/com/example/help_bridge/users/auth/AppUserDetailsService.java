@@ -46,6 +46,7 @@ public class AppUserDetailsService implements UserDetailsService {
         };
     }
 
+    @SuppressWarnings("java:S5804")
     private static UserDetails toUserDetails(String username, String passwordHash, AccountType accountType, boolean enabled,
                                           boolean emailVerified) {
         if (passwordHash == null) {

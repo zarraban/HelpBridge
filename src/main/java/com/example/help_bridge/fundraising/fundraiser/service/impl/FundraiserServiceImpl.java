@@ -1,5 +1,6 @@
 package com.example.help_bridge.fundraising.fundraiser.service.impl;
 
+import com.example.help_bridge.fundraising.fundraiser.spi.DonorDirectory;
 import com.example.help_bridge.common.audit.AuditAction;
 import java.util.Optional;
 
@@ -46,6 +47,7 @@ public class FundraiserServiceImpl implements FundraiserService {
     private final ApplicationEventPublisher eventPublisher;
     private final FundraiserAccessPolicy access;
     private final FundraiserCloser closer;
+    private final DonorDirectory donorDirectory;
     
 
     @Override
@@ -119,7 +121,7 @@ public class FundraiserServiceImpl implements FundraiserService {
                 request.message()
         ));
         
-        return new SendMailingResponse(request.fundraiserId(), 0, LocalDateTime.now());
+        return new SendMailingResponse(request.fundraiserId(), donorDirectory.countDonors(request.fundraiserId()), LocalDateTime.now());
     }
 
     @AuditAction("FUNDRAISER_CLOSED")

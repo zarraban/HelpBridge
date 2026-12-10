@@ -42,7 +42,6 @@ class RequestJourneyE2EIT {
         var session = new MockHttpSession();
         try (var playwright = Playwright.create(); var browser = playwright.chromium().launch()) {
             var page = browser.newPage(new Browser.NewPageOptions().setViewportSize(390, 844));
-            // Route browser traffic through the real MVC stack, services and database without a listening port.
             page.route("https://helpbridge.test/**", route -> {
                 try {
                     var uri = URI.create(route.request().url());
@@ -61,8 +60,6 @@ class RequestJourneyE2EIT {
                     var headers = new HashMap<String, String>();
                     headers.put("Cache-Control", "no-store");
                     if (response.getStatus() >= 300 && response.getStatus() < 400 && response.getHeader("Location") != null) {
-                        // A fulfilled redirect bypasses Playwright routing for the rest of its chain.
-                        // Start a fresh GET navigation so every page still uses the real MVC stack.
                         String location = org.springframework.web.util.HtmlUtils.htmlEscape(response.getHeader("Location"));
                         route.fulfill(new Route.FulfillOptions().setStatus(200).setContentType("text/html")
                                 .setBody("<html><head><meta http-equiv=\"refresh\" content=\"0;url=" + location + "\"></head></html>"));

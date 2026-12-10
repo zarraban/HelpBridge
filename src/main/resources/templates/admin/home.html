@@ -9,10 +9,18 @@
     <section class="card" aria-labelledby="todo-heading">
         <h2 id="todo-heading">Потребує уваги</h2>
         <ul>
-            <li><a th:href="@{/funds(status=PENDING_APPROVAL)}">Фонди на розгляді</a>: <strong id="pending-funds" th:text="${pendingFunds}"></strong></li>
-            <li><a th:href="@{/requests#verification}">Заявки на перевірці</a>: <strong id="pending-requests" th:text="${pendingRequests}"></strong></li>
-            <li><a th:href="@{/admin/audit(failedOnly=true)}">Невдалі операції за добу</a>: <strong id="failed-operations" th:text="${failedOperations}"></strong></li>
-            <li><a th:href="@{/admin/accounts}">Заблоковані облікові записи</a>: <strong id="blocked-accounts" th:text="${blockedAccounts}"></strong></li>
+            <li><a th:href="@{/funds(status=PENDING_APPROVAL)}">Фонди на розгляді</a>: <strong id="pending-funds" th:text="${dashboard.pendingFunds}"></strong></li>
+            <li><a th:href="@{/requests#verification}">Заявки на перевірці</a>: <strong id="pending-requests" th:text="${dashboard.pendingRequests}"></strong></li>
+            <li><a th:href="@{/admin/audit(failedOnly=true)}">Невдалі операції за добу</a>: <strong id="failed-operations" th:text="${dashboard.failedOperations}"></strong></li>
+            <li><a th:href="@{/admin/accounts}">Заблоковані облікові записи</a>: <strong id="blocked-accounts" th:text="${dashboard.blockedAccounts}"></strong></li>
+        </ul>
+    </section>
+    <section class="card" aria-labelledby="week-heading">
+        <h2 id="week-heading">За останні 7 днів</h2>
+        <ul>
+            <li>Успішні входи: <strong id="successful-logins" th:text="${dashboard.successfulLogins}"></strong></li>
+            <li>Невдалі входи: <strong id="failed-logins" th:text="${dashboard.failedLogins}"></strong></li>
+            <li>Закриті збори: <strong id="closed-fundraisers" th:text="${dashboard.closedFundraisers}"></strong></li>
         </ul>
     </section>
     <section class="card">

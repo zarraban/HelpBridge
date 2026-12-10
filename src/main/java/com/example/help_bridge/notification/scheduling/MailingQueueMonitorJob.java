@@ -1,5 +1,7 @@
 package com.example.help_bridge.notification.scheduling;
 
+import java.time.ZonedDateTime;
+import java.time.ZoneId;
 import com.example.help_bridge.notification.entity.MailingStatus;
 import com.example.help_bridge.notification.repository.MailingTaskJpaRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +32,6 @@ class MailingQueueMonitorJob {
         LocalDateTime oldest = snapshot.getOldestCreatedAt();
         log.info("job=mailing-queue-monitor instance={} pendingCount={} oldestPendingSeconds={}",
                 instanceId, snapshot.getPendingCount(), oldest == null ? "none"
-                        : Math.max(0, Duration.between(oldest, LocalDateTime.now()).toSeconds()));
+                        : Math.max(0, Duration.between(oldest.atZone(ZoneId.systemDefault()), ZonedDateTime.now()).toSeconds()));
     }
 }

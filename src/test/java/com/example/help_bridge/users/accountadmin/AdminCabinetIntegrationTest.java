@@ -57,8 +57,9 @@ class AdminCabinetIntegrationTest {
     @Test
     void adminCabinetShowsWhatIsWaiting() throws Exception {
         mvc.perform(get("/admin").with(admin)).andExpect(status().isOk())
-                .andExpect(model().attribute("pendingFunds", 1L))
-                .andExpect(model().attribute("pendingRequests", 0L))
+                .andExpect(content().string(containsString("id=\"pending-funds\">1<")))
+                .andExpect(content().string(containsString("id=\"pending-requests\">0<")))
+                .andExpect(content().string(containsString("id=\"closed-fundraisers\">0<")))
                 .andExpect(content().string(containsString("Фонди на розгляді")));
         mvc.perform(get("/home").with(admin)).andExpect(redirectedUrl("/admin"));
     }

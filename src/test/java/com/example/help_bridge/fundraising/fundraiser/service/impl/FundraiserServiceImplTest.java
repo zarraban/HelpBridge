@@ -30,6 +30,9 @@ class FundraiserServiceImplTest {
     private ApplicationEventPublisher eventPublisher;
 
     @Mock
+    private com.example.help_bridge.fundraising.fundraiser.spi.DonorDirectory donorDirectory;
+
+    @Mock
     private com.example.help_bridge.fundraising.fundraiser.security.FundraiserAccessPolicy access;
 
     private FundraiserServiceImpl fundraiserService;
@@ -37,7 +40,7 @@ class FundraiserServiceImplTest {
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
         fundraiserService = new FundraiserServiceImpl(fundraiserRepository, eventPublisher, access,
-                new FundraiserCloser(fundraiserRepository, eventPublisher));
+                new FundraiserCloser(fundraiserRepository, eventPublisher), donorDirectory);
     }
 
     @Test
@@ -72,7 +75,11 @@ class FundraiserServiceImplTest {
         SendMailingRequest request = new SendMailingRequest(1L, "Subject", "Body");
         
         when(fundraiserRepository.findById(1L)).thenReturn(Optional.of(new Fundraiser()));
-        fundraiserService.sendMailToDonors(request);
+        when(donorDirectory.countDonors(request.fundraiserId())).thenReturn(3);
+
+        var response = fundraiserService.sendMailToDonors(request);
+
+        org.junit.jupiter.api.Assertions.assertEquals(3, response.recipientsCount());
 
         verify(eventPublisher).publishEvent(any(MassMailingRequestedEvent.class));
     }

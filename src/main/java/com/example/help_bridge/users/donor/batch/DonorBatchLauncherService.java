@@ -1,5 +1,7 @@
 package com.example.help_bridge.users.donor.batch;
 
+import java.nio.file.attribute.PosixFilePermissions;
+import java.nio.file.FileSystems;
 import com.example.help_bridge.common.audit.AuditAction;
 import com.example.help_bridge.fundraising.fundraiser.entity.Fundraiser;
 import com.example.help_bridge.fundraising.fundraiser.exception.FundraiserNotFoundException;
@@ -57,7 +59,7 @@ public class DonorBatchLauncherService {
         validateCsvFile(file);
         Path tempFile = null;
         try {
-            tempFile = Files.createTempFile("donors-import-", ".csv");
+            tempFile = createPrivateTempFile();
             Files.write(tempFile, file.getBytes());
             return runJob(fundraiserId, tempFile.toUri().toString());
         } catch (IOException _) {
@@ -139,12 +141,20 @@ public class DonorBatchLauncherService {
         );
     }
 
+    @SuppressWarnings("java:S5443")
+    private static Path createPrivateTempFile() throws IOException {
+        if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+            return Files.createTempFile("donors-import-", ".csv",
+                    PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+        }
+        return Files.createTempFile("donors-import-", ".csv");
+    }
+
     private static void deleteQuietly(Path path) {
         if (path != null) {
             try {
                 Files.deleteIfExists(path);
             } catch (IOException _) {
-                // Best-effort cleanup of temporary upload file.
             }
         }
     }

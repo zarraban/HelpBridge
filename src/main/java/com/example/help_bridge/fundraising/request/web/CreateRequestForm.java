@@ -1,5 +1,6 @@
 package com.example.help_bridge.fundraising.request.web;
 
+import com.example.help_bridge.fundraising.request.dto.ContactFormat;
 import com.example.help_bridge.fundraising.request.dto.request.RequestDto.CreateRequestRequest;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Future;
@@ -53,7 +54,7 @@ public record CreateRequestForm(
 
         @NotBlank(message = "Вкажіть email або телефон установи")
         @Size(max = 150, message = "Контакт установи занадто довгий (максимум 150 символів)")
-        @Pattern(regexp = "^(\\+?[0-9][0-9 ()\\-]{5,18}[0-9]|[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,})$", message = "Вкажіть коректний email або телефон установи")
+        @Pattern(regexp = ContactFormat.PHONE_OR_EMAIL, message = "Вкажіть коректний email або телефон установи")
         String institutionContact,
 
         @Size(max = 1000, message = "Додаткова інформація занадто довга (максимум 1000 символів)")

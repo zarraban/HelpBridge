@@ -8,11 +8,6 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-/**
- * Notifications are queued by {@code @Async} listeners after a request has returned. Wait for them to finish
- * before the database is cleaned, otherwise a late write can deadlock with the TRUNCATE that resets the data.
- * Also clears in-memory caches because {@code reset-data.sql} truncates tables and restarts primary-key sequences.
- */
 public class AsyncWorkSettledExtension implements AfterEachCallback {
 
     @Override

@@ -1,5 +1,7 @@
 package com.example.help_bridge.common.audit;
 
+import java.util.Locale;
+import java.util.List;
 import com.example.help_bridge.common.logging.SensitiveDataMasker;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -20,15 +22,14 @@ import org.springframework.stereotype.Component;
 import java.lang.reflect.Method;
 import java.time.Instant;
 import java.util.Arrays;
-import java.util.regex.Pattern;
 
 @Aspect
 @Component
 @Order(Ordered.LOWEST_PRECEDENCE - 10)
 public class AuditAspect {
 
-    private static final Pattern SENSITIVE_PARAM_NAME = Pattern.compile(
-            "(?i).*(password|token|secret|cvv|cvc|bankdetail|iban).*");
+    private static final List<String> SENSITIVE_PARAM_NAMES =
+            List.of("password", "token", "secret", "cvv", "cvc", "bankdetail", "iban");
 
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
@@ -147,7 +148,7 @@ public class AuditAspect {
         String[] paramNames = signature.getParameterNames();
         if (paramNames != null && paramNames.length == processedArgs.length) {
             for (int i = 0; i < paramNames.length; i++) {
-                if (paramNames[i] != null && SENSITIVE_PARAM_NAME.matcher(paramNames[i]).matches()) {
+                if (paramNames[i] != null && isSensitive(paramNames[i])) {
                     processedArgs[i] = "****";
                 }
             }
@@ -157,6 +158,11 @@ public class AuditAspect {
         } catch (Throwable t) {
             return SensitiveDataMasker.mask(Arrays.deepToString(processedArgs));
         }
+    }
+
+    private static boolean isSensitive(String paramName) {
+        String name = paramName.toLowerCase(Locale.ROOT);
+        return SENSITIVE_PARAM_NAMES.stream().anyMatch(name::contains);
     }
 
     private String serializeResult(Object result) {

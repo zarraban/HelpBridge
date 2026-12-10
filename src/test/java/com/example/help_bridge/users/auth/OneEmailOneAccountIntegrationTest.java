@@ -14,7 +14,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** One address means one account: a fund's work e-mail can never also be an applicant (and vice versa). */
 @IntegrationTest
 class OneEmailOneAccountIntegrationTest {
 

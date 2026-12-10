@@ -1,5 +1,6 @@
 package com.example.help_bridge.users.donor.batch;
 
+import com.jayway.jsonpath.JsonPath;
 import com.example.help_bridge.fundraising.fund.entity.Fund;
 import com.example.help_bridge.fundraising.fund.entity.FundStatus;
 import com.example.help_bridge.fundraising.fund.repository.FundRepository;
@@ -187,7 +188,7 @@ class DonorCsvImportJobTest {
         assertThat(countDonors(fundraiser.getId())).isEqualTo(2);
 
         String body = launchResult.getResponse().getContentAsString();
-        long executionId = Long.parseLong(body.replaceAll(".*\"executionId\":(\\d+).*", "$1"));
+        long executionId = JsonPath.<Number>read(body, "$.executionId").longValue();
 
         mockMvc.perform(get("/api/batch/executions/{id}", executionId).with(assignedAuth))
                 .andExpect(status().isOk())
@@ -238,6 +239,19 @@ class DonorCsvImportJobTest {
                         .with(adminAuth))
                 .andExpect(status().isBadRequest());
         assertThat(countDonors(fundraiser.getId())).isZero();
+    }
+
+    @Test
+    void failedJobIsReportedAsUnprocessable() throws Exception {
+        String csv = "firstName,lastName,email,phone\n" + "Іван,Петренко,bad-email,\n".repeat(60);
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "broken.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
+
+        mockMvc.perform(multipart("/api/batch/fundraisers/{id}/donors-import", fundraiser.getId())
+                        .file(file)
+                        .with(user("SYSTEM_ADMIN:admin@batch.test").roles("SYSTEM_ADMIN")))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.status").value("FAILED"));
     }
 
     @Test

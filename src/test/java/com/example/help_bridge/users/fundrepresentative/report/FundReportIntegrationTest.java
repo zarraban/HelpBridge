@@ -115,7 +115,6 @@ class FundReportIntegrationTest {
         long closedByRemoved = closedFundraiser(fundId, applicant, "R1", removed, LocalDateTime.now());
         closedFundraiser(fundId, applicant, "R2", active, LocalDateTime.now());
         jdbc.sql("update volunteers set status = 'INACTIVE' where id = ?").param(removed).update();
-        // Removed volunteer with nothing closed in the period does not clutter the ranking.
         long removedIdle = volunteer(fundId, "Давно", "idle@report.test");
         jdbc.sql("update volunteers set status = 'INACTIVE' where id = ?").param(removedIdle).update();
 

@@ -24,7 +24,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** What a fund's representative does for the fund: correct a rejected application, add a colleague. */
 @IntegrationTest
 class FundCabinetIntegrationTest {
 
@@ -85,7 +84,6 @@ class FundCabinetIntegrationTest {
                             .param("firstName", "Ivan").param("lastName", "P").param("email", "v@test.org")
                             .param("phone", "+380671112233").param("password", "StrongPass1"))
                     .andExpect(redirectedUrl(own));
-            // The same through the API.
             mvc.perform(get("/api/funds/{id}/volunteers", fundId).with(rep)).andExpect(status().isForbidden());
             mvc.perform(post("/api/funds/{id}/volunteers", fundId).with(rep).contentType("application/json")
                             .content("{\"firstName\":\"Ivan\",\"lastName\":\"P\",\"email\":\"v@test.org\","

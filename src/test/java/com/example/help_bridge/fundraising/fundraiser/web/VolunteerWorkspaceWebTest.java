@@ -99,7 +99,6 @@ class VolunteerWorkspaceWebTest {
                 .andExpect(status().isOk()).andExpect(content().string(containsString("Доставити допомогу")))
                 .andExpect(content().string(containsString("Лікування")))
                 .andExpect(content().string(containsString("01.01.2027")))
-                // The assigned volunteer reads the whole request and can reach the applicant.
                 .andExpect(content().string(containsString("Ірина Заявниця")))
                 .andExpect(content().string(containsString("+380501234567")))
                 .andExpect(content().string(containsString("irina@applicant.test")))

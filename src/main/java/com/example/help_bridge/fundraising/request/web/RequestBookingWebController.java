@@ -1,7 +1,7 @@
 package com.example.help_bridge.fundraising.request.web;
 
+import com.example.help_bridge.fundraising.fund.service.FundService;
 import com.example.help_bridge.fundraising.fund.exception.FundNotFoundException;
-import com.example.help_bridge.fundraising.fund.repository.FundRepository;
 import com.example.help_bridge.fundraising.request.exception.FundNotApprovedForBookingException;
 import com.example.help_bridge.fundraising.request.exception.InvalidRequestStateException;
 import com.example.help_bridge.fundraising.request.exception.RequestNotFoundException;
@@ -27,10 +27,10 @@ public class RequestBookingWebController {
     private final RequestAccessPolicy access;
     private final RequestService requests;
     private final RequestBookingService booking;
-    private final FundRepository funds;
+    private final FundService funds;
 
     public RequestBookingWebController(RequestAccessPolicy access, RequestService requests,
-                                       RequestBookingService booking, FundRepository funds) {
+                                       RequestBookingService booking, FundService funds) {
         this.access = access;
         this.requests = requests;
         this.booking = booking;
@@ -50,9 +50,9 @@ public class RequestBookingWebController {
                 redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Бронювання недоступне: перевірте актуальний стан заявки та схвалення вашого фонду.");
                 return REDIRECT_TO_REQUESTS;
             }
-            var fund = funds.findById(viewer.fundId()).orElseThrow(() -> new FundNotFoundException(viewer.fundId()));
+            var fund = funds.getFundById(viewer.fundId());
             model.addAttribute("request", request);
-            model.addAttribute("fundName", fund.getFundName());
+            model.addAttribute("fundName", fund.fundName());
             return "requests/booking-confirmation";
         } catch (RequestNotFoundException e) {
             redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Заявку видалено або її не знайдено. Список оновлено.");

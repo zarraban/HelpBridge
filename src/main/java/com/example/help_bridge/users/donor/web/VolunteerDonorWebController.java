@@ -1,5 +1,6 @@
 package com.example.help_bridge.users.donor.web;
 
+import com.example.help_bridge.users.donor.exception.DuplicateDonorException;
 import com.example.help_bridge.common.web.ManagementPages;
 import com.example.help_bridge.common.web.ManagementPages.Row;
 import com.example.help_bridge.fundraising.fundraiser.dto.request.SendMailingRequest;
@@ -96,6 +97,9 @@ public class VolunteerDonorWebController {
             donors.add(fundraiserId, form.details());
         } catch (FundraiserNotFoundException | AccessDeniedException e) {
             return unavailable(redirect);
+        } catch (DuplicateDonorException e) {
+            errors.rejectValue("email", "duplicate", DuplicateDonorException.MESSAGE);
+            return formPage("Додати донора", path(fundraiserId) + "/new", fundraiserId, model);
         }
         redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Донора додано.");
         return REDIRECT_PREFIX + path(fundraiserId);
@@ -121,6 +125,9 @@ public class VolunteerDonorWebController {
             donors.update(fundraiserId, id, form.details());
         } catch (DonorNotFoundException | FundraiserNotFoundException | AccessDeniedException e) {
             return unavailable(redirect);
+        } catch (DuplicateDonorException e) {
+            errors.rejectValue("email", "duplicate", DuplicateDonorException.MESSAGE);
+            return formPage("Редагувати донора", path(fundraiserId) + "/" + id + "/edit", fundraiserId, model);
         }
         redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Зміни збережено.");
         return REDIRECT_PREFIX + path(fundraiserId);

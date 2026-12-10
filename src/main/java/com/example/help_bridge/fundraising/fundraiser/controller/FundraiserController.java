@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// TODO When using Thymeleaf will be converted to @Controller
 @RestController
 @RequestMapping("/api/fundraiser")
 public class FundraiserController {

@@ -75,7 +75,6 @@ class DonorRepositoryTest {
         List<Donor> result = repository.findAllByFundraiserIdWithFundraiser(fundraiser.getId());
 
         assertEquals(List.of(own.getId()), result.stream().map(Donor::getId).toList());
-        // JOIN FETCH: збір завантажено тим самим запитом, а не лінивим проксі
         assertTrue(Hibernate.isInitialized(result.getFirst().getFundraiser()));
     }
 

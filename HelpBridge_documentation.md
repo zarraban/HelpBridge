@@ -102,14 +102,13 @@
 - Spring Security (ролі: `APPLICANT`, `FUND_REPRESENTATIVE`, `VOLUNTEER`, `SYSTEM_ADMIN`)
 - JWT (jjwt) — автентифікація REST API; для вебу — форма логіну із сесією
 - Spring Modulith (модулі `users`, `fundraising`, `notification`, `common`; `fundraising` не залежить від `users`, зв'язок іде через інтерфейси `spi`)
-- Flyway — міграції БД
 - Spring Data JPA
 - Spring Boot Actuator
 - ShedLock — координація запланованих завдань між інстансами
 - springdoc-openapi (Swagger UI) — документування API
 - audit-logging-spring-boot-starter + Spring AOP (аспект аудиту)
 
-**База даних:** PostgreSQL, схема керується міграціями Flyway (у production Hibernate лише перевіряє її)
+**База даних:** PostgreSQL, схему будує Hibernate за сутностями (`ddl-auto`)
 
 **Файли:** завантаження та локальне зберігання файлів не використовується; докази закриття збору подаються посиланням на звіт (наприклад, Google Drive) із назвою
 

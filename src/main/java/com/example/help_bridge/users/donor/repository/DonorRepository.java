@@ -18,4 +18,8 @@ public interface DonorRepository extends ListCrudRepository<Donor, Long>, ListPa
             WHERE f.id = :fundraiserId
             """)
     List<Donor> findAllByFundraiserIdWithFundraiser(@Param("fundraiserId") Long fundraiserId);
+
+    boolean existsByFundraiserIdAndEmailIgnoreCase(Long fundraiserId, String email);
+
+    boolean existsByFundraiserIdAndEmailIgnoreCaseAndIdNot(Long fundraiserId, String email, Long id);
 }

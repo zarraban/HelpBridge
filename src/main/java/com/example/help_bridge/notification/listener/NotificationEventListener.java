@@ -33,7 +33,6 @@ public class NotificationEventListener {
         this.notificationService = notificationService;
     }
 
-//    @ApplicationModuleListener
     @EventListener
     @Async
     public void onMassMailRequested(MassMailingRequestedEvent event) {
