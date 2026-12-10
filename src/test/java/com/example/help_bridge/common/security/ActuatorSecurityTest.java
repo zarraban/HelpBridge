@@ -72,9 +72,25 @@ class ActuatorSecurityTest {
     @WithMockUser(roles = "VOLUNTEER")
     void loggersForbiddenForVolunteer() throws Exception {
         mockMvc.perform(get("/actuator/loggers")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/actuator/metrics")).andExpect(status().isForbidden());
         mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.components").doesNotExist());
+    }
+
+    @Test
+    void metricsEndpointRequiresSystemAdminAuthentication() throws Exception {
+        mockMvc.perform(get("/actuator/metrics"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", org.hamcrest.Matchers.startsWith("Basic")));
+    }
+
+    @Test
+    @WithMockUser(roles = "SYSTEM_ADMIN")
+    void metricsEndpointAccessibleToSystemAdmin() throws Exception {
+        mockMvc.perform(get("/actuator/metrics"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.names").isArray());
     }
 
     @Test
