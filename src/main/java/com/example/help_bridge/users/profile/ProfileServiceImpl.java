@@ -1,6 +1,7 @@
 package com.example.help_bridge.users.profile;
 
 import com.example.help_bridge.common.audit.AuditAction;
+import com.example.help_bridge.common.cache.CacheNames;
 import com.example.help_bridge.fundraising.user.repository.UserRepository;
 import com.example.help_bridge.users.accounttoken.service.AccountTokenService;
 import com.example.help_bridge.users.auth.AccountEmailPolicy;
@@ -9,6 +10,7 @@ import com.example.help_bridge.users.fundrepresentative.repository.FundRepresent
 import com.example.help_bridge.users.systemadmin.repository.SystemAdminRepository;
 import com.example.help_bridge.users.volunteer.repository.VolunteerRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -44,6 +46,7 @@ public class ProfileServiceImpl implements ProfileService {
 
     @Override
     @AuditAction("PROFILE_UPDATED")
+    @CacheEvict(cacheNames = {CacheNames.FUND_REPORTS, CacheNames.VOLUNTEER_REPORTS}, allEntries = true)
     public void updateDetails(String firstName, String lastName, String phone) {
         Account account = account();
         account.nameSetter.accept(new String[]{firstName.trim(), lastName.trim()});
