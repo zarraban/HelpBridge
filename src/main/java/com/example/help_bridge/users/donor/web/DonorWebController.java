@@ -84,7 +84,7 @@ public class DonorWebController {
         try {
             service.addNewDonor(form);
         } catch (DuplicateDonorException exception) {
-            errors.rejectValue("email", "duplicate", DuplicateDonorException.MESSAGE);
+            errors.rejectValue(EMAIL_FIELD, "duplicate", DuplicateDonorException.MESSAGE);
         } catch (FundraiserNotFoundException exception) {
             errors.rejectValue(FUNDRAISER_ID_ATTRIBUTE, "missing", "Збір не знайдено.");
         }
@@ -116,7 +116,7 @@ public class DonorWebController {
         try {
             service.updateDonorFields(id, form);
         } catch (DuplicateDonorException exception) {
-            errors.rejectValue("email", "duplicate", DuplicateDonorException.MESSAGE);
+            errors.rejectValue(EMAIL_FIELD, "duplicate", DuplicateDonorException.MESSAGE);
         } catch (FundraiserNotFoundException exception) {
             errors.rejectValue(FUNDRAISER_ID_ATTRIBUTE, "missing", "Збір не знайдено.");
         }

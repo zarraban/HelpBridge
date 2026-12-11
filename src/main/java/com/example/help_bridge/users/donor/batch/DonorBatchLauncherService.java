@@ -33,6 +33,7 @@ import java.util.Optional;
 public class DonorBatchLauncherService {
 
     private static final long MAX_CSV_FILE_SIZE = 2L * 1024 * 1024;
+    private static final String FUNDRAISER_ID_PARAM = "fundraiserId";
 
     private final JobOperator jobOperator;
     private final JobRepository jobRepository;
@@ -74,7 +75,7 @@ public class DonorBatchLauncherService {
         if (execution == null) {
             return Optional.empty();
         }
-        Long fundraiserId = execution.getJobParameters().getLong("fundraiserId");
+        Long fundraiserId = execution.getJobParameters().getLong(FUNDRAISER_ID_PARAM);
         if (fundraiserId != null) {
             requireWork(fundraiserId);
         }
@@ -83,7 +84,7 @@ public class DonorBatchLauncherService {
 
     private DonorBatchExecutionResponse runJob(Long fundraiserId, String inputResource) {
         JobParameters parameters = new JobParametersBuilder()
-                .addLong("fundraiserId", fundraiserId)
+                .addLong(FUNDRAISER_ID_PARAM, fundraiserId)
                 .addString("inputFile", inputResource)
                 .addLocalDateTime("requestedAt", LocalDateTime.now())
                 .addLong("nanoTime", System.nanoTime())
@@ -120,7 +121,7 @@ public class DonorBatchLauncherService {
     }
 
     private static DonorBatchExecutionResponse toResponse(JobExecution execution) {
-        Long fundraiserId = execution.getJobParameters().getLong("fundraiserId");
+        Long fundraiserId = execution.getJobParameters().getLong(FUNDRAISER_ID_PARAM);
         Optional<StepExecution> importStep = execution.getStepExecutions().stream()
                 .filter(step -> DonorImportJobConfig.IMPORT_STEP_NAME.equals(step.getStepName()))
                 .findFirst();
