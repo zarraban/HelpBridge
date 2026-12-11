@@ -38,4 +38,23 @@ public class VolunteerStatisticsServiceImpl implements VolunteerStatisticsServic
 
         return new VolunteerStatisticsResponse(volunteerId, period.from(), period.to(), closed);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public VolunteerSummaryStatistics getSummaryStatistics(Long volunteerId, VolunteerStatisticsRequest period) {
+        if (!volunteerRepository.existsById(volunteerId)) {
+            throw new VolunteerNotFoundException("Volunteer with id " + volunteerId + " not found");
+        }
+        LocalDateTime start = period.from().atStartOfDay();
+        LocalDateTime end = period.to().plusDays(1).atStartOfDay();
+
+        long active = assignmentRepository.countByVolunteerIdAndStatus(volunteerId, AssignmentStatus.ACTIVE);
+        long closed = assignmentRepository.countDistinctFundraisersFinishedBetween(
+                volunteerId, AssignmentStatus.COMPLETED, start, end);
+        long returned = assignmentRepository.countByVolunteerIdAndStatus(volunteerId, AssignmentStatus.RETURNED);
+        long evidences = assignmentRepository.countEvidencesByVolunteerId(volunteerId);
+        var totalAmount = assignmentRepository.sumClosedAmountBetween(volunteerId, start, end);
+
+        return new VolunteerSummaryStatistics(active, closed, returned, evidences, totalAmount);
+    }
 }

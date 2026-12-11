@@ -35,6 +35,7 @@ public class VolunteerStatisticsWebController {
         model.addAttribute("today", LocalDate.now());
         if (!errors.hasErrors()) {
             model.addAttribute("statistics", statistics.getClosedFundraisersStatistics(volunteerId, form));
+            model.addAttribute("summary", statistics.getSummaryStatistics(volunteerId, form));
         }
         return "volunteer-workspace/statistics";
     }

@@ -23,8 +23,29 @@
         <div class="form-actions"><button class="btn" type="submit">Показати</button></div>
     </form>
     <section class="card" th:if="${statistics != null}" aria-live="polite">
-        <h2>Закриті збори за період</h2>
-        <p id="closed-fundraisers-count" th:text="${statistics.closedFundraisersCount()}"></p>
+        <h2>Статистика за період</h2>
+        <dl class="details-grid">
+            <div>
+                <dt>Активні збори (у роботі зараз)</dt>
+                <dd th:text="${summary != null ? summary.activeCount() : 0}">0</dd>
+            </div>
+            <div>
+                <dt>Завершені збори (за період)</dt>
+                <dd id="closed-fundraisers-count" th:text="${statistics.closedFundraisersCount()}">0</dd>
+            </div>
+            <div>
+                <dt>Повернуті призначення</dt>
+                <dd th:text="${summary != null ? summary.returnedCount() : 0}">0</dd>
+            </div>
+            <div>
+                <dt>Додані докази / звіти</dt>
+                <dd th:text="${summary != null ? summary.evidencesCount() : 0}">0</dd>
+            </div>
+            <div>
+                <dt>Загальна сума по закритих зборах</dt>
+                <dd th:text="${(summary != null ? summary.closedTotalAmount() : 0) + ' грн'}">0 грн</dd>
+            </div>
+        </dl>
     </section>
 </main>
 </body>
