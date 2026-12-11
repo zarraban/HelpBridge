@@ -45,6 +45,11 @@ public class VolunteerDonorWebController {
     private static final String FUNDRAISER_PATH_PREFIX = "/my/fundraisers/";
     private static final String REDIRECT_PREFIX = "redirect:";
     private static final String MESSAGE_ATTRIBUTE = "message";
+    private static final String ERROR_ATTRIBUTE = "error";
+    private static final String EDIT_SUFFIX = "/edit";
+    private static final String ADD_DONOR_TITLE = "Додати донора";
+    private static final String EDIT_DONOR_TITLE = "Редагувати донора";
+    private static final String EMAIL_FIELD = "email";
 
     private final FundraiserDonorService donors;
     private final FundraiserService fundraisers;
@@ -86,20 +91,20 @@ public class VolunteerDonorWebController {
             return unavailable(redirect);
         }
         model.addAttribute("form", new DonorForm("", "", "", ""));
-        return formPage("Додати донора", path(fundraiserId) + "/new", fundraiserId, model);
+        return formPage(ADD_DONOR_TITLE, path(fundraiserId) + "/new", fundraiserId, model);
     }
 
     @PostMapping("/donors/new")
     public String create(@PathVariable Long fundraiserId, @Valid @ModelAttribute("form") DonorForm form,
                          BindingResult errors, Model model, RedirectAttributes redirect) {
-        if (errors.hasErrors()) return formPage("Додати донора", path(fundraiserId) + "/new", fundraiserId, model);
+        if (errors.hasErrors()) return formPage(ADD_DONOR_TITLE, path(fundraiserId) + "/new", fundraiserId, model);
         try {
             donors.add(fundraiserId, form.details());
         } catch (FundraiserNotFoundException | AccessDeniedException e) {
             return unavailable(redirect);
         } catch (DuplicateDonorException e) {
-            errors.rejectValue("email", "duplicate", DuplicateDonorException.MESSAGE);
-            return formPage("Додати донора", path(fundraiserId) + "/new", fundraiserId, model);
+            errors.rejectValue(EMAIL_FIELD, "duplicate", DuplicateDonorException.MESSAGE);
+            return formPage(ADD_DONOR_TITLE, path(fundraiserId) + "/new", fundraiserId, model);
         }
         redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Донора додано.");
         return REDIRECT_PREFIX + path(fundraiserId);
@@ -110,7 +115,7 @@ public class VolunteerDonorWebController {
         try {
             var d = donors.get(fundraiserId, id);
             model.addAttribute("form", new DonorForm(d.firstName(), d.lastName(), d.email(), d.phone() == null ? "" : d.phone()));
-            return formPage("Редагувати донора", path(fundraiserId) + "/" + id + "/edit", fundraiserId, model);
+            return formPage(EDIT_DONOR_TITLE, path(fundraiserId) + "/" + id + EDIT_SUFFIX, fundraiserId, model);
         } catch (DonorNotFoundException | FundraiserNotFoundException | AccessDeniedException e) {
             return unavailable(redirect);
         }
@@ -120,14 +125,14 @@ public class VolunteerDonorWebController {
     public String edit(@PathVariable Long fundraiserId, @PathVariable Long id,
                        @Valid @ModelAttribute("form") DonorForm form, BindingResult errors,
                        Model model, RedirectAttributes redirect) {
-        if (errors.hasErrors()) return formPage("Редагувати донора", path(fundraiserId) + "/" + id + "/edit", fundraiserId, model);
+        if (errors.hasErrors()) return formPage(EDIT_DONOR_TITLE, path(fundraiserId) + "/" + id + EDIT_SUFFIX, fundraiserId, model);
         try {
             donors.update(fundraiserId, id, form.details());
         } catch (DonorNotFoundException | FundraiserNotFoundException | AccessDeniedException e) {
             return unavailable(redirect);
         } catch (DuplicateDonorException e) {
-            errors.rejectValue("email", "duplicate", DuplicateDonorException.MESSAGE);
-            return formPage("Редагувати донора", path(fundraiserId) + "/" + id + "/edit", fundraiserId, model);
+            errors.rejectValue(EMAIL_FIELD, "duplicate", DuplicateDonorException.MESSAGE);
+            return formPage(EDIT_DONOR_TITLE, path(fundraiserId) + "/" + id + EDIT_SUFFIX, fundraiserId, model);
         }
         redirect.addFlashAttribute(MESSAGE_ATTRIBUTE, "Зміни збережено.");
         return REDIRECT_PREFIX + path(fundraiserId);
@@ -173,7 +178,7 @@ public class VolunteerDonorWebController {
         try {
             DonorBatchExecutionResponse result = batchLauncher.triggerImport(fundraiserId, file);
             if (!"COMPLETED".equals(result.status())) {
-                model.addAttribute("error", "Пакетний імпорт не завершився (статус " + result.status()
+                model.addAttribute(ERROR_ATTRIBUTE, "Пакетний імпорт не завершився (статус " + result.status()
                         + "). Перевірте файл і спробуйте ще раз.");
                 return renderImportPage(fundraiserId, model);
             }
@@ -184,7 +189,7 @@ public class VolunteerDonorWebController {
         } catch (FundraiserNotFoundException | AccessDeniedException e) {
             return unavailable(redirect);
         } catch (ResponseStatusException e) {
-            model.addAttribute("error", e.getReason() == null ? "Не вдалося імпортувати CSV-файл." : e.getReason());
+            model.addAttribute(ERROR_ATTRIBUTE, e.getReason() == null ? "Не вдалося імпортувати CSV-файл." : e.getReason());
             return renderImportPage(fundraiserId, model);
         }
     }
@@ -232,7 +237,7 @@ public class VolunteerDonorWebController {
     private String formPage(String title, String action, Long fundraiserId, Model model) {
         return ManagementPages.form(model, title, action, path(fundraiserId),
                 field("firstName", "Ім’я"), field("lastName", "Прізвище"),
-                field("email", "Електронна пошта", "email"), field("phone", "Телефон", "tel"));
+                field(EMAIL_FIELD, "Електронна пошта", EMAIL_FIELD), field("phone", "Телефон", "tel"));
     }
 
     private static String path(Long fundraiserId) {
@@ -240,7 +245,7 @@ public class VolunteerDonorWebController {
     }
 
     private static String unavailable(RedirectAttributes redirect) {
-        redirect.addFlashAttribute("error", "Збір або донор недоступні. Перевірте свої призначення.");
+        redirect.addFlashAttribute(ERROR_ATTRIBUTE, "Збір або донор недоступні. Перевірте свої призначення.");
         return "redirect:/my/assignments";
     }
 }

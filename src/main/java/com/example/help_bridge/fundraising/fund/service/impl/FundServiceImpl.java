@@ -206,7 +206,7 @@ public class FundServiceImpl implements FundService {
                 fund.getActualAddress(),
                 fund.getCorpEmail(),
                 fund.getWebsite(),
-                new HashMap<>(fund.getSocialMediaUrls()),
+                fund.getSocialMediaUrls() == null ? new HashMap<>() : new HashMap<>(fund.getSocialMediaUrls()),
                 fund.getDescription(),
                 fund.getStatus(),
                 fundRepresentatives
